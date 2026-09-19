@@ -594,6 +594,31 @@ int getSequenceLockRuneY(int index, int runeIdx) {
     return list[index].runePositions[runeIdx].y;
 }
 
+// ---------------------------------------------------------
+// DECOY EXITS
+// ---------------------------------------------------------
+EMSCRIPTEN_KEEPALIVE
+int getDecoyCount() {
+    if (!g_engine) return 0;
+    return static_cast<int>(g_engine->getDecoys().size());
+}
+
+EMSCRIPTEN_KEEPALIVE
+int getDecoyX(int index) {
+    if (!g_engine) return -1;
+    const auto& list = g_engine->getDecoys();
+    if (index < 0 || index >= static_cast<int>(list.size())) return -1;
+    return list[index].position.x;
+}
+
+EMSCRIPTEN_KEEPALIVE
+int getDecoyY(int index) {
+    if (!g_engine) return -1;
+    const auto& list = g_engine->getDecoys();
+    if (index < 0 || index >= static_cast<int>(list.size())) return -1;
+    return list[index].position.y;
+}
+
 // ============================================================================
 // Milestone 7 — Challenge Mode WASM API Functions
 // ============================================================================

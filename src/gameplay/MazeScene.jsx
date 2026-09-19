@@ -39,6 +39,7 @@ function MazeSceneInner({
   stateChanges,
   temporaryPaths,
   hiddenPaths,
+  decoys = [],
   sequenceLocks,
   playerPos,
   isMoving,
@@ -121,6 +122,7 @@ function MazeSceneInner({
         stateChanges={stateChanges}
         temporaryPaths={temporaryPaths}
         hiddenPaths={hiddenPaths}
+        decoys={decoys}
         sequenceLocks={sequenceLocks}
         switchActive={switchActive}
         gateOpen={gateOpen}
@@ -163,6 +165,7 @@ export default function MazeScene({
   stateChanges,
   temporaryPaths,
   hiddenPaths,
+  decoys = [],
   sequenceLocks,
   playerPos,
   isMoving,
@@ -230,6 +233,7 @@ export default function MazeScene({
             stateChanges={stateChanges}
             temporaryPaths={temporaryPaths}
             hiddenPaths={hiddenPaths}
+        decoys={decoys}
             sequenceLocks={sequenceLocks}
             playerPos={playerPos}
             isMoving={isMoving}

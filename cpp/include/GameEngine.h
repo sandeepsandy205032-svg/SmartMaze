@@ -45,6 +45,7 @@ private:
     std::vector<RuntimeStateChangeState> runtimeStateChanges;
     std::vector<RuntimeTemporaryPathState> runtimeTemporaryPaths;
     std::vector<RuntimeHiddenPathState> runtimeHiddenPaths;
+    std::vector<RuntimeDecoyState> runtimeDecoys;
     int moveLimit;
     // Challenge Mode State
     ChallengeState challengeState;
@@ -85,6 +86,7 @@ public:
     const std::vector<RuntimeStateChangeState>& getStateChanges() const;
     const std::vector<RuntimeTemporaryPathState>& getTemporaryPaths() const;
     const std::vector<RuntimeHiddenPathState>& getHiddenPaths() const;
+    const std::vector<RuntimeDecoyState>& getDecoys() const;
     int getMoveLimit() const;
     int getMovesRemaining() const;
 

@@ -41,7 +41,7 @@ void LevelManager::initializeFixedLevels() {
             "#       #    G#\n"
             "###############",
             PuzzleType::Basic,
-            {}, {}, {}, {}, {}, {}, {}, {}, {}, 0
+            {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, 0
         },
         {
             2,
@@ -65,7 +65,7 @@ void LevelManager::initializeFixedLevels() {
             PuzzleType::Switch,
             { {1, {13, 1}, 1, false} },
             { {1, {1, 12}, false} },
-            {}, {}, {}, {}, {}, {}, {}, 0
+            {}, {}, {}, {}, {}, {}, {}, {}, 0
         },
         {
             3,
@@ -89,7 +89,7 @@ void LevelManager::initializeFixedLevels() {
             PuzzleType::OneWay,
             {}, {}, {},
             { {{2, 1}, OneWayDirection::RIGHT}, {{7, 7}, OneWayDirection::DOWN} },
-            {}, {}, {}, {}, {}, 0
+            {}, {}, {}, {}, {}, {}, 0
         },
         {
             4,
@@ -116,7 +116,7 @@ void LevelManager::initializeFixedLevels() {
             { {1, {1, 13}, 0, false} },
             {}, {}, {},
             { {1, {8, 15}, 1, false} },
-            {}, {}, {}, {}, 0
+            {}, {}, {}, {}, {}, 0
         },
         {
             5,
@@ -143,7 +143,7 @@ void LevelManager::initializeFixedLevels() {
             { {1, {1, 13}, 1, false} },
             { {1, {13, 14}, false} },
             { {1, {15, 15}, 1, true, false} },
-            {}, {}, {}, {}, {}, {}, 0
+            {}, {}, {}, {}, {}, {}, {}, 0
         },
         {
             6,
@@ -167,7 +167,7 @@ void LevelManager::initializeFixedLevels() {
             "#              G#\n"
             "#################",
             PuzzleType::Constraint,
-            {}, {}, {}, {}, {}, {}, {}, {}, {}, 65
+            {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, 65
         },
         {
             7,
@@ -193,7 +193,7 @@ void LevelManager::initializeFixedLevels() {
             PuzzleType::Reversible,
             {}, {}, {}, {}, {}, {},
             { {1, {1, 13}, {{8, 7}}, {{8, 8}}, 0} },
-            {}, {}, 0
+            {}, {}, {}, 0
         },
         {
             8,
@@ -218,7 +218,7 @@ void LevelManager::initializeFixedLevels() {
             "#################",
             PuzzleType::Decoy,
             {}, {}, {}, {}, {}, {}, {}, {},
-            { {1, {1, 13}, {15, 1}, false} }, 0
+            { {1, {1, 13}, {15, 1}, false} }, {}, 0
         },
         {
             9,
@@ -246,7 +246,7 @@ void LevelManager::initializeFixedLevels() {
             { {1, {13, 14}, false} },
             {}, {}, {},
             { {1, {{1, 4}, {1, 9}, {1, 13}}, 1} },
-            {}, {}, {}, 0
+            {}, {}, {}, {}, 0
         },
         {
             10,
@@ -272,7 +272,7 @@ void LevelManager::initializeFixedLevels() {
             PuzzleType::Decoy,
             { {1, {1, 13}, 1, false} },
             { {1, {13, 14}, false} },
-            {}, {}, {}, {}, {}, {}, {}, 0
+            {}, {}, {}, {}, {}, {}, {}, {}, 0
         },
 
         // ACT II — CONVERGENCE (19x19 & 21x21)
@@ -304,7 +304,7 @@ void LevelManager::initializeFixedLevels() {
             { {1, {17, 16}, false} },
             {},
             { {{2, 1}, OneWayDirection::RIGHT} },
-            {}, {}, {}, {}, {}, 0
+            {}, {}, {}, {}, {}, {}, 0
         },
         {
             12,
@@ -337,7 +337,7 @@ void LevelManager::initializeFixedLevels() {
             { {1, {10, 10}, 1, false} },
             {}, {},
             { {1, {17, 15}, {1, 13}, 25, false} },
-            {}, 0
+            {}, {}, 0
         },
         {
             13,
@@ -367,7 +367,7 @@ void LevelManager::initializeFixedLevels() {
             { {1, {17, 16}, false} },
             {}, {}, {}, {},
             { {1, {1, 17}, {{10, 10}}, {{10, 11}}, 0} },
-            {}, {}, 0
+            {}, {}, {}, 0
         },
         {
             14,
@@ -400,7 +400,7 @@ void LevelManager::initializeFixedLevels() {
             {},
             { {1, {{1, 4}, {1, 9}, {1, 13}}, 1} },
             {}, {},
-            { {1, {17, 15}, {1, 13}, false} }, 0
+            { {1, {17, 15}, {1, 13}, false} }, {}, 0
         },
         {
             15,
@@ -428,7 +428,7 @@ void LevelManager::initializeFixedLevels() {
             PuzzleType::Memory,
             {}, {}, {}, {}, {}, {},
             { {1, {1, 13}, {{9, 9}}, {{9, 10}}, 0} },
-            {}, {}, 0
+            {}, {}, {}, 0
         },
         {
             16,
@@ -458,7 +458,7 @@ void LevelManager::initializeFixedLevels() {
             { {1, {17, 16}, false} },
             {}, {}, {}, {}, {},
             { {1, {17, 15}, {1, 13}, 25, false} },
-            {}, 115
+            {}, {}, 115
         },
         {
             17,
@@ -489,7 +489,7 @@ void LevelManager::initializeFixedLevels() {
             { {1, {10, 10}, 1, false} },
             {},
             { {1, {1, 17}, {{12, 12}}, {{12, 13}}, 0} },
-            {}, {}, 0
+            {}, {}, {}, 0
         },
 
         // ACT III — MASTERY (21x21)
@@ -524,7 +524,7 @@ void LevelManager::initializeFixedLevels() {
             { {1, {1, 17}, 1, true, false} },
             { {{2, 1}, OneWayDirection::RIGHT} },
             { {1, {11, 11}, 1, false} },
-            {}, {}, {}, {}, 0
+            {}, {}, {}, {}, {}, 0
         },
         {
             19,
@@ -560,7 +560,7 @@ void LevelManager::initializeFixedLevels() {
             { {1, {{1, 4}, {1, 9}, {1, 15}}, 1} },
             { {1, {10, 10}, {{14, 14}}, {{14, 15}}, 0} },
             {},
-            { {1, {19, 17}, {1, 15}, false} }, 0
+            { {1, {19, 17}, {1, 15}, false} }, {}, 0
         },
         {
             20,
@@ -596,7 +596,7 @@ void LevelManager::initializeFixedLevels() {
             { {1, {{1, 4}, {1, 9}, {1, 15}}, 1} },
             { {1, {10, 10}, {{15, 15}}, {{15, 16}}, 0} },
             { {1, {19, 17}, {1, 15}, 25, false} },
-            { {1, {19, 16}, {1, 15}, false} }, 150
+            { {1, {19, 16}, {1, 15}, false} }, {}, 150
         }
     };
 }

@@ -43,6 +43,7 @@ struct LevelDefinition {
     std::vector<StateChangeDefinition> stateChanges;  // Phase/state shifts
     std::vector<TemporaryPathDefinition> temporaryPaths; // Timed/step-limited paths
     std::vector<HiddenPathDefinition> hiddenPaths; // Secret revealed paths
+    std::vector<DecoyDefinition> decoyGoals;      // False/decoy exits
     int moveLimit = 0;                            // Optional step limit (0 = unlimited)
 };
 

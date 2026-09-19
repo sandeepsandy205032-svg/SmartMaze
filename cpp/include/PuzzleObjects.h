@@ -103,6 +103,14 @@ struct HiddenPathDefinition {
     bool initialStateRevealed;
 };
 
+/**
+ * DecoyDefinition — False Exit Goal
+ */
+struct DecoyDefinition {
+    int id;
+    Position position;
+};
+
 // ============================================================================
 // Transient Runtime State Structs
 // ============================================================================
@@ -170,6 +178,11 @@ struct RuntimeHiddenPathState {
     Position position;
     Position triggerPosition;
     bool isRevealed;
+};
+
+struct RuntimeDecoyState {
+    int id;
+    Position position;
 };
 
 #endif // SMARTMAZE_PUZZLEOBJECTS_H

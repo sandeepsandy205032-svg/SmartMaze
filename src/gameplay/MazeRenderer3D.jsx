@@ -194,6 +194,7 @@ const arrowGeometry = new THREE.ConeGeometry(0.12, 0.22, 4);
 const runeGeometry = new THREE.CylinderGeometry(0.18, 0.2, 0.1, 8);
 const goalBaseGeometry = new THREE.CylinderGeometry(0.32, 0.36, 0.15, 16);
 const goalCrystalGeometry = new THREE.OctahedronGeometry(0.2, 0);
+const decoyCrystalGeometry = new THREE.DodecahedronGeometry(0.18, 0);
 const startRingGeometry = new THREE.TorusGeometry(0.3, 0.03, 8, 24);
 
 function MazeRenderer3D({
@@ -208,6 +209,7 @@ function MazeRenderer3D({
   stateChanges = [],
   temporaryPaths = [],
   hiddenPaths = [],
+  decoys = [],
   sequenceLocks = [],
   switchActive = false,
   gateOpen = false,
@@ -218,6 +220,7 @@ function MazeRenderer3D({
   themeConfig,
 }) {
   const goalRef = useRef();
+  const decoyRef = useRef();
   const goalLightRef = useRef();
 
   // ======================================================================
@@ -237,6 +240,7 @@ function MazeRenderer3D({
     hiddenPathMap,
     hiddenTriggerMap,
     sequenceRuneMap,
+    decoyMap,
   } = useMemo(() => {
     const sMap = {};
     switches.forEach((s) => { sMap[`${s.x}-${s.y}`] = s; });
@@ -300,7 +304,8 @@ function MazeRenderer3D({
       hiddenPathMap: hpMap, hiddenTriggerMap: hpTrigMap,
       sequenceRuneMap: seqMap,
     };
-  }, [switches, gates, pressurePlates, oneWayPaths, movingWalls, stateChanges, temporaryPaths, hiddenPaths, sequenceLocks]);
+  }, [switches, gates, pressurePlates, oneWayPaths, movingWalls, stateChanges, temporaryPaths, hiddenPaths,
+    decoys, sequenceLocks]);
 
   // ======================================================================
   // Shared materials & procedural textures (memoized, theme-reactive)
@@ -697,6 +702,17 @@ function MazeRenderer3D({
 
   return (
     <group>
+      {/* ================================================================
+          DECOYS
+          ================================================================ */}
+      {decoys.map((dc, i) => (
+        <group key={`decoy-${i}`} position={[dc.x, 0, dc.y]}>
+          <mesh geometry={goalBaseGeometry} material={materials.decoyBase} position={[0, 0.075, 0]} castShadow />
+          <mesh geometry={decoyCrystalGeometry} material={materials.decoyCrystal} position={[0, 0.45, 0]} castShadow />
+          <pointLight color={0x8e44ad} intensity={0.5} distance={4} decay={2} position={[0, 0.6, 0]} />
+        </group>
+      ))}
+
       {/* ================================================================
           ENVIRONMENTAL OUTER GROUND
           ================================================================ */}
@@ -1129,7 +1145,7 @@ function arePropsEqual(prev, next) {
 
   // We must deep compare arrays because WASM might return a new array reference every move,
   // but the actual mechanism states might be identical.
-  const arrayProps = ['switches', 'gates', 'pressurePlates', 'oneWayPaths', 'movingWalls', 'stateChanges', 'temporaryPaths', 'hiddenPaths', 'sequenceLocks'];
+  const arrayProps = ['switches', 'gates', 'pressurePlates', 'oneWayPaths', 'movingWalls', 'stateChanges', 'temporaryPaths', 'hiddenPaths', 'sequenceLocks', 'decoys'];
   for (const key of arrayProps) {
     if (prev[key].length !== next[key].length) return false;
     for (let i = 0; i < prev[key].length; i++) {

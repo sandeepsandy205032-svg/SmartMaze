@@ -486,6 +486,25 @@ export function getHiddenPaths() {
 }
 
 /**
+ * Retrieve Decoy Exits array from C++ GameEngine via WASM
+ */
+export function getDecoys() {
+  if (wasmInstance && typeof wasmInstance._getDecoyCount === 'function') {
+    const count = wasmInstance._getDecoyCount();
+    const result = [];
+    for (let i = 0; i < count; i++) {
+      result.push({
+        id: i + 1,
+        x: wasmInstance._getDecoyX(i),
+        y: wasmInstance._getDecoyY(i),
+      });
+    }
+    return result;
+  }
+  return [];
+}
+
+/**
  * Retrieve Sequence Locks array from C++ GameEngine via WASM
  */
 export function getSequenceLocks() {

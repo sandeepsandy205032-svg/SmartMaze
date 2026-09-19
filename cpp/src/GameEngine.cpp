@@ -26,6 +26,7 @@ void GameEngine::loadMaze(const Maze& mazeMap) {
     runtimeStateChanges.clear();
     runtimeTemporaryPaths.clear();
     runtimeHiddenPaths.clear();
+    runtimeDecoys.clear();
 }
 
 bool GameEngine::loadLevel(int levelId) {
@@ -106,6 +107,12 @@ bool GameEngine::loadCustomLevel(const LevelDefinition& def) {
     runtimeHiddenPaths.clear();
     for (const auto& hpDef : def.hiddenPaths) {
         runtimeHiddenPaths.push_back({hpDef.id, hpDef.position, hpDef.triggerPosition, hpDef.initialStateRevealed});
+    }
+
+    // 10. Decoy Exits
+    runtimeDecoys.clear();
+    for (const auto& dcDef : def.decoyGoals) {
+        runtimeDecoys.push_back({dcDef.id, dcDef.position});
     }
 
     validatePuzzleReferences();
@@ -322,26 +329,52 @@ bool GameEngine::movePlayer(Direction dir) {
     }
 
     // B. Pressure Plates
+    // Step 1: Update pressed state of all plates based on player position
     for (auto& pp : runtimePressurePlates) {
         if (pp.position.x == targetX && pp.position.y == targetY) {
             pp.isPressed = true;
-            for (auto& gate : runtimeGates) {
-                if (gate.id == pp.targetGateId) gate.isOpen = true;
-            }
         } else if (!pp.isSticky) {
-            if (pp.isPressed) {
-                pp.isPressed = false;
-                for (auto& gate : runtimeGates) {
-                    if (gate.id == pp.targetGateId) gate.isOpen = false;
+            pp.isPressed = false;
+        }
+    }
+
+    // Step 2: Aggregate state per gate and apply
+    // If ANY plate targeting a gate is pressed, the gate should be open.
+    // If NO plate targeting a gate is pressed, the gate should be closed (unless it was sticky-opened).
+    for (auto& gate : runtimeGates) {
+        bool anyTargetingPlateExists = false;
+        bool anyTargetingPlatePressed = false;
+        
+        for (const auto& pp : runtimePressurePlates) {
+            if (pp.targetGateId == gate.id) {
+                anyTargetingPlateExists = true;
+                if (pp.isPressed) {
+                    anyTargetingPlatePressed = true;
                 }
             }
+        }
+        
+        if (anyTargetingPlateExists) {
+            gate.isOpen = anyTargetingPlatePressed;
         }
     }
 
     // C. Sequence Locks
     for (auto& seq : runtimeSequenceLocks) {
         if (!seq.isUnlocked && seq.currentStep < seq.runePositions.size()) {
-            if (seq.runePositions[seq.currentStep].x == targetX && seq.runePositions[seq.currentStep].y == targetY) {
+            bool steppedOnAnyRune = false;
+            bool steppedOnCorrectRune = false;
+            for (size_t i = 0; i < seq.runePositions.size(); ++i) {
+                if (seq.runePositions[i].x == targetX && seq.runePositions[i].y == targetY) {
+                    steppedOnAnyRune = true;
+                    if (i == seq.currentStep) {
+                        steppedOnCorrectRune = true;
+                    }
+                    break;
+                }
+            }
+
+            if (steppedOnCorrectRune) {
                 seq.currentStep++;
                 if (seq.currentStep >= seq.runePositions.size()) {
                     seq.isUnlocked = true;
@@ -349,6 +382,9 @@ bool GameEngine::movePlayer(Direction dir) {
                         if (gate.id == seq.targetGateId) gate.isOpen = true;
                     }
                 }
+            } else if (steppedOnAnyRune) {
+                // Stepped on a wrong rune for this lock, reset it!
+                seq.currentStep = 0;
             }
         }
     }
@@ -412,6 +448,7 @@ const std::vector<RuntimeSequenceLockState>& GameEngine::getSequenceLocks() cons
 const std::vector<RuntimeStateChangeState>& GameEngine::getStateChanges() const { return runtimeStateChanges; }
 const std::vector<RuntimeTemporaryPathState>& GameEngine::getTemporaryPaths() const { return runtimeTemporaryPaths; }
 const std::vector<RuntimeHiddenPathState>& GameEngine::getHiddenPaths() const { return runtimeHiddenPaths; }
+const std::vector<RuntimeDecoyState>& GameEngine::getDecoys() const { return runtimeDecoys; }
 
 int GameEngine::getMoveLimit() const { return moveLimit; }
 int GameEngine::getMovesRemaining() const {

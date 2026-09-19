@@ -61,6 +61,7 @@ export default function GameplayScreen() {
   const [stateChanges, setStateChanges] = useState([]);
   const [temporaryPaths, setTemporaryPaths] = useState([]);
   const [hiddenPaths, setHiddenPaths] = useState([]);
+  const [decoys, setDecoys] = useState([]);
   const [sequenceLocks, setSequenceLocks] = useState([]);
   const [isCompleted, setIsCompleted] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
@@ -98,6 +99,7 @@ export default function GameplayScreen() {
     setStateChanges(smartMazeEngine.getStateChanges());
     setTemporaryPaths(smartMazeEngine.getTemporaryPaths());
     setHiddenPaths(smartMazeEngine.getHiddenPaths());
+        setDecoys(smartMazeEngine.getDecoys());
     setSequenceLocks(smartMazeEngine.getSequenceLocks());
     setIsCompleted(smartMazeEngine.isWon());
     setIsPaused(false);
@@ -261,6 +263,7 @@ export default function GameplayScreen() {
         setStateChanges(smartMazeEngine.getStateChanges());
         setTemporaryPaths(smartMazeEngine.getTemporaryPaths());
         setHiddenPaths(smartMazeEngine.getHiddenPaths());
+        setDecoys(smartMazeEngine.getDecoys());
         setSequenceLocks(smartMazeEngine.getSequenceLocks());
         setMoveDir({ dx, dy });
         setIsMoving(true);
@@ -331,6 +334,7 @@ export default function GameplayScreen() {
       setStateChanges(smartMazeEngine.getStateChanges());
       setTemporaryPaths(smartMazeEngine.getTemporaryPaths());
       setHiddenPaths(smartMazeEngine.getHiddenPaths());
+        setDecoys(smartMazeEngine.getDecoys());
       setSequenceLocks(smartMazeEngine.getSequenceLocks());
       setIsCompleted(false);
       setIsPaused(false);
@@ -396,6 +400,7 @@ export default function GameplayScreen() {
           stateChanges={stateChanges}
           temporaryPaths={temporaryPaths}
           hiddenPaths={hiddenPaths}
+          decoys={decoys}
           sequenceLocks={sequenceLocks}
           playerPos={playerPos}
           isMoving={isMoving}
