@@ -1,9 +1,8 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useApp } from '../context/AppContext';
-import { useCamera } from './useCamera';
 import ThemeEnvironment from './ThemeEnvironment';
 import HUD from './HUD';
-import MazeRenderer from './MazeRenderer';
+import MazeScene from './MazeScene';
 import LegendPanel from './LegendPanel';
 import ControlsPanel from './ControlsPanel';
 import Minimap from './Minimap';
@@ -11,7 +10,6 @@ import GoalCompletion from './GoalCompletion';
 import ChallengeCompletionModal from './ChallengeCompletionModal';
 import ChallengeFailureModal from './ChallengeFailureModal';
 import PauseModal from './PauseModal';
-import GlassContainer from '../components/common/GlassContainer';
 import * as smartMazeEngine from '../wasm/smartMazeEngine';
 import './gameplay.css';
 
@@ -37,7 +35,6 @@ export default function GameplayScreen() {
   };
 
   const [mazeData, setMazeData] = useState(() => smartMazeEngine.getLoadedMazeData());
-  const cellSize = Math.max(24, Math.min(44, Math.floor(620 / (mazeData.width || 15))));
 
   // Engine Mode Status
   const [engineMode, setEngineMode] = useState('MOCK FALLBACK MODE');
@@ -198,16 +195,6 @@ export default function GameplayScreen() {
   };
 
   const focusPos = getCameraFocusPos();
-
-  // Presentation Camera transform hook
-  const cameraStyle = useCamera({
-    focusPos,
-    moveDir,
-    cellSize,
-    gridWidth: mazeData.width,
-    gridHeight: mazeData.height,
-    zoomScale: mazeData.width > 17 ? 1.05 : mazeData.width > 15 ? 1.15 : 1.25,
-  });
 
   // Handle Player Movement & Shortcuts
   const handleKeyDown = useCallback(
@@ -395,85 +382,95 @@ export default function GameplayScreen() {
 
   return (
     <ThemeEnvironment>
-      {/* 1. Top Architectural HUD */}
-      <HUD
-        levelName={isChallengeMode ? `CHALLENGE 0${challengeType}` : mazeData.name}
-        rule={hudRule}
-        moves={moves}
-        isCompleted={isCompleted || isChallengeCompleted}
-        isPaused={isPaused}
-        isChallengeMode={isChallengeMode}
-        challengeType={challengeType}
-        challengeTimeRemaining={Math.max(0, challengeTimeLimit - challengeElapsedTime)}
-        challengeMoveLimit={challengeMoveLimit}
-        onReturn={returnToLevelSelect}
-        onPause={() => setIsPaused(true)}
-      />
+      {/* FULL SCREEN 3D WORLD - ABSOLUTE POSITIONED LAYER */}
+      <div className="smartmaze-3d-world-container" style={{ position: 'absolute', inset: 0, zIndex: 1 }}>
+        <MazeScene
+          grid={mazeData.grid}
+          startPos={mazeData.start}
+          goalPos={mazeData.goal}
+          switches={switches}
+          gates={gates}
+          pressurePlates={pressurePlates}
+          oneWayPaths={oneWayPaths}
+          movingWalls={movingWalls}
+          stateChanges={stateChanges}
+          temporaryPaths={temporaryPaths}
+          hiddenPaths={hiddenPaths}
+          sequenceLocks={sequenceLocks}
+          playerPos={playerPos}
+          isMoving={isMoving}
+          blockedBump={blockedBump}
+          switchActive={switchActive}
+          gateOpen={gateOpen}
+          isFallingWalls={introPhase === 'falling_walls'}
+          isBlind={isChallengeMode && challengeType === 3}
+          focusPos={focusPos}
+          moveDir={moveDir}
+          gridWidth={mazeData.width}
+          gridHeight={mazeData.height}
+        />
+      </div>
 
-      {/* 2. Main Gameplay Composition Container */}
-      <div className="smartmaze-gameplay-stage">
-        {/* Left Secondary Panel: Legend */}
-        <aside className="smartmaze-stage-left">
-          <LegendPanel engineMode={engineMode} />
-        </aside>
+      {/* OVERLAY UI CONTENT */}
+      <div className="smartmaze-gameplay-ui-overlay" style={{ position: 'relative', zIndex: 10, width: '100%', height: '100%', display: 'flex', flexDirection: 'column', pointerEvents: 'none' }}>
+        
+        {/* 1. Top Architectural HUD */}
+        <div style={{ pointerEvents: 'auto' }}>
+          <HUD
+            levelName={isChallengeMode ? `CHALLENGE 0${challengeType}` : mazeData.name}
+            rule={hudRule}
+            moves={moves}
+            isCompleted={isCompleted || isChallengeCompleted}
+            isPaused={isPaused}
+            isChallengeMode={isChallengeMode}
+            challengeType={challengeType}
+            challengeTimeRemaining={Math.max(0, challengeTimeLimit - challengeElapsedTime)}
+            challengeMoveLimit={challengeMoveLimit}
+            onReturn={returnToLevelSelect}
+            onPause={() => setIsPaused(true)}
+          />
+        </div>
 
-        {/* Center Primary Visual Hero */}
-        <main className="smartmaze-stage-center">
-          <GlassContainer variant="primary" className="smartmaze-maze-chamber">
+        {/* 2. Main Gameplay Composition Container */}
+        <div className="smartmaze-gameplay-stage" style={{ flex: 1, pointerEvents: 'none' }}>
+          
+          {/* Left Secondary Panel: Legend */}
+          <aside className="smartmaze-stage-left" style={{ pointerEvents: 'auto' }}>
+            <LegendPanel engineMode={engineMode} />
+          </aside>
+
+          {/* Center Space for Banner and Quote */}
+          <main className="smartmaze-stage-center smartmaze-stage-center--transparent" style={{ pointerEvents: 'none' }}>
             {bannerText && (
               <div className="smartmaze-cinematic-banner-overlay">
                 <span className="smartmaze-cinematic-banner-text font-mono">{bannerText}</span>
               </div>
             )}
-
-            <div className="smartmaze-camera-viewport">
-              <div className="smartmaze-camera-world" style={cameraStyle}>
-                <MazeRenderer
-                  grid={mazeData.grid}
-                  startPos={mazeData.start}
-                  goalPos={mazeData.goal}
-                  switchPos={mazeData.switchPos}
-                  gatePos={mazeData.gatePos}
-                  switches={switches}
-                  gates={gates}
-                  pressurePlates={pressurePlates}
-                  oneWayPaths={oneWayPaths}
-                  movingWalls={movingWalls}
-                  stateChanges={stateChanges}
-                  temporaryPaths={temporaryPaths}
-                  hiddenPaths={hiddenPaths}
-                  sequenceLocks={sequenceLocks}
-                  playerPos={playerPos}
-                  isMoving={isMoving}
-                  blockedBump={blockedBump}
-                  switchActive={switchActive}
-                  gateOpen={gateOpen}
-                  isFallingWalls={introPhase === 'falling_walls'}
-                  cellSize={cellSize}
-                  isBlind={isChallengeMode && challengeType === 3}
-                />
-              </div>
+            <div className="smartmaze-stage-bottom-quote">
+              <span>“NOT ALL WHO WANDER ARE LOST.”</span>
             </div>
-          </GlassContainer>
+          </main>
 
-          <div className="smartmaze-stage-bottom-quote">
-            <span>“NOT ALL WHO WANDER ARE LOST.”</span>
-          </div>
-        </main>
-
-        {/* Right Secondary Panels: Controls & Minimap (Omitted if No Map Challenge) */}
-        <aside className="smartmaze-stage-right">
-          <ControlsPanel activeKey={activeKey} />
-          {!(isChallengeMode && challengeType === 4) && (
-            <Minimap
-              grid={mazeData.grid}
-              playerPos={playerPos}
-              goalPos={mazeData.goal}
-              switchActive={switchActive}
-              gateOpen={gateOpen}
-            />
-          )}
-        </aside>
+          {/* Right Secondary Panels: Info, Minimap, Controls */}
+          <aside className="smartmaze-stage-right" style={{ pointerEvents: 'auto' }}>
+            <div className="smartmaze-premium-panel">
+              <div className="smartmaze-premium-header">{mazeData.name}</div>
+              <div className="smartmaze-info-body" style={{ fontStyle: 'italic', fontSize: '0.8rem', color: 'var(--color-muted-sage)' }}>"Ancient paths. Forgotten truths. A journey begins."</div>
+            </div>
+            
+            {!(isChallengeMode && challengeType === 4) && (
+              <Minimap
+                grid={mazeData.grid}
+                playerPos={playerPos}
+                goalPos={mazeData.goal}
+                switchActive={switchActive}
+                gateOpen={gateOpen}
+              />
+            )}
+            
+            <ControlsPanel activeKey={activeKey} />
+          </aside>
+        </div>
       </div>
 
       {/* 3. Challenge Completion Modal */}

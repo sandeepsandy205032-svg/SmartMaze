@@ -22,10 +22,9 @@ export default function ControlsPanel({ activeKey = null }) {
   const isRight = activeKey === 'ArrowRight';
 
   return (
-    <GlassContainer variant="subdued" className="smartmaze-side-panel smartmaze-controls-panel">
-      <div className="smartmaze-panel-header">
-        <span className="smartmaze-panel-icon">⌨</span>
-        <span className="smartmaze-panel-title">CONTROLS</span>
+    <div className="smartmaze-premium-panel smartmaze-controls-panel">
+      <div className="smartmaze-premium-header">
+        CONTROLS
       </div>
 
       <div className="smartmaze-controls-body">
@@ -55,6 +54,6 @@ export default function ControlsPanel({ activeKey = null }) {
           <span className="smartmaze-key-label">Arrow Keys</span>
         </div>
       </div>
-    </GlassContainer>
+    </div>
   );
 }

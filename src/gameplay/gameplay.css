@@ -85,24 +85,21 @@
 
 .smartmaze-hud-bar {
   width: 100%;
-  max-width: 1240px;
+  max-width: 1400px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0.75rem 1.5rem;
-  background: rgba(18, 24, 20, 0.65);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border: 1px solid rgba(216, 205, 184, 0.16);
-  border-radius: var(--radius-lg);
-  box-shadow: 0 15px 35px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(216, 205, 184, 0.2);
+  padding: 1.5rem 3rem;
+  margin: 0 auto;
   z-index: 30;
+  border-bottom: 1px solid rgba(216, 205, 184, 0.15);
+  background: linear-gradient(180deg, rgba(8, 12, 10, 0.9) 0%, rgba(8, 12, 10, 0) 100%);
 }
 
 .smartmaze-hud-brand-group {
   display: flex;
   align-items: center;
-  gap: 1rem;
+  gap: 1.5rem;
 }
 
 .smartmaze-hud-brand-titles {
@@ -112,9 +109,9 @@
 
 .smartmaze-hud-title {
   font-family: var(--font-display-cinzel), serif;
-  font-size: 1.15rem;
-  font-weight: 700;
-  letter-spacing: 0.22em;
+  font-size: 1.4rem;
+  font-weight: 400;
+  letter-spacing: 0.3em;
   color: var(--color-warm-sand);
   line-height: 1;
 }
@@ -122,20 +119,20 @@
 .smartmaze-hud-subtitle {
   font-family: var(--font-mono);
   font-size: 0.6rem;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.25em;
   color: var(--color-muted-sage);
-  margin-top: 0.2rem;
+  margin-top: 0.4rem;
 }
 
 .smartmaze-hud-center-pill {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.2rem;
-  padding: 0.4rem 1.25rem;
-  background: rgba(200, 159, 101, 0.08);
-  border: 1px solid rgba(200, 159, 101, 0.22);
-  border-radius: var(--radius-pill);
+  gap: 0.4rem;
+  padding: 0.5rem 2rem;
+  background: rgba(14, 18, 16, 0.6);
+  border: 1px solid rgba(200, 159, 101, 0.3);
+  border-radius: 4px;
 }
 
 .smartmaze-hud-level-tag {
@@ -237,15 +234,13 @@
    ========================================================================== */
 
 .smartmaze-gameplay-stage {
-  display: grid;
-  grid-template-columns: 240px 1fr 240px;
-  gap: 1.5rem;
+  display: flex;
+  justify-content: space-between;
   width: 100%;
-  max-width: 1360px;
-  height: calc(100vh - 120px);
-  align-items: center;
-  justify-content: center;
-  margin: auto 0;
+  max-width: 1800px;
+  height: calc(100vh - 100px);
+  margin: 0 auto;
+  padding: 0 3rem 2rem 3rem;
   box-sizing: border-box;
 }
 
@@ -253,7 +248,9 @@
 .smartmaze-stage-right {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: 1.5rem;
+  width: 280px;
+  z-index: 20;
 }
 
 .smartmaze-stage-center {
@@ -261,8 +258,63 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  width: 100%;
-  height: 100%;
+  flex: 1;
+  pointer-events: none;
+}
+
+/* PREMIUM ARCHITECTURAL PANELS (replaces generic glassmorphism) */
+.smartmaze-premium-panel {
+  background: rgba(14, 18, 16, 0.75);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(216, 205, 184, 0.2);
+  border-radius: 6px;
+  padding: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+}
+
+.smartmaze-premium-header {
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  letter-spacing: 0.2em;
+  color: var(--color-warm-sand);
+  border-bottom: 1px solid rgba(216, 205, 184, 0.15);
+  padding-bottom: 0.75rem;
+  margin-bottom: 0.5rem;
+  text-transform: uppercase;
+}
+
+/* Legend items in Premium Panel */
+.smartmaze-legend-items {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.smartmaze-legend-row {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.5rem;
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: 4px;
+}
+
+/* Controls in Premium Panel */
+.smartmaze-controls-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+/* Minimap inside Premium Panel */
+.smartmaze-minimap-wrapper {
+  background: rgba(0, 0, 0, 0.3);
+  border: 1px solid rgba(216, 205, 184, 0.08);
+  border-radius: 4px;
+  padding: 0.5rem;
 }
 
 .smartmaze-maze-chamber {
@@ -277,6 +329,27 @@
   border-radius: 20px;
   box-shadow: 0 35px 90px -10px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(216, 205, 184, 0.2);
   overflow: hidden;
+}
+
+/* 3D Canvas variant — immersive, no card borders */
+.smartmaze-maze-chamber--3d {
+  position: relative;
+  width: 100%;
+  max-width: 1200px;
+  height: 100%;
+  max-height: 800px;
+  overflow: hidden;
+  background: transparent;
+  box-shadow: none;
+  border-radius: 0;
+}
+
+/* R3F Canvas wrapper — absolute positioned inside chamber */
+.smartmaze-3d-canvas-container {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 400px;
 }
 
 .smartmaze-cinematic-banner-overlay {

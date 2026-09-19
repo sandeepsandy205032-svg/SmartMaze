@@ -8,10 +8,9 @@ import './gameplay.css';
  */
 export default function LegendPanel({ engineMode = 'MOCK FALLBACK MODE' }) {
   return (
-    <GlassContainer variant="subdued" className="smartmaze-side-panel smartmaze-legend-panel">
-      <div className="smartmaze-panel-header">
-        <span className="smartmaze-panel-icon">◈</span>
-        <span className="smartmaze-panel-title">LEGEND</span>
+    <div className="smartmaze-premium-panel smartmaze-legend-panel">
+      <div className="smartmaze-premium-header">
+        LEGEND
       </div>
 
       <div className="smartmaze-legend-items">
@@ -88,6 +87,6 @@ export default function LegendPanel({ engineMode = 'MOCK FALLBACK MODE' }) {
           ⚙ {engineMode}
         </div>
       </div>
-    </GlassContainer>
+    </div>
   );
 }
