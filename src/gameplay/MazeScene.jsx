@@ -15,7 +15,7 @@
  * This component contains ZERO gameplay logic.
  */
 
-import React, { useMemo, Suspense } from 'react';
+import React, { useMemo, Suspense, useRef } from 'react';
 import { Canvas } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useApp } from '../context/AppContext';
@@ -41,6 +41,9 @@ function MazeSceneInner({
   hiddenPaths,
   decoys = [],
   sequenceLocks,
+  commitmentZones = [],
+  routeSegments = [],
+  mirrorZones = [],
   playerPos,
   isMoving,
   blockedBump,
@@ -48,21 +51,32 @@ function MazeSceneInner({
   gateOpen,
   isFallingWalls,
   isBlind,
+  visibleSet,
   focusPos,
   moveDir,
   gridWidth,
   gridHeight,
+  gridBounds,
   themeConfig,
   reducedMotion,
+  cameraMode,
 }) {
+  const visualPlayerPosRef = useRef(new THREE.Vector3());
+
   // Camera controller (runs in useFrame)
   useCamera3D({
     focusPos,
+    playerPos,
+    visualPlayerPosRef,
     moveDir,
+    gridBounds,
     gridWidth,
     gridHeight,
     reducedMotion,
+    cameraMode,
   });
+
+  const isBoard = cameraMode === 'BOARD';
 
   return (
     <>
@@ -70,41 +84,48 @@ function MazeSceneInner({
           LIGHTING RIG
           ================================================================ */}
 
-      {/* Low ambient fill */}
+      {/* Soft ambient fill */}
       <ambientLight
-        color={themeConfig.ambientColor}
-        intensity={themeConfig.ambientIntensity}
+        color={0x606060}
+        intensity={isBoard ? 3.75 : 2.5}
       />
 
       {/* Hemisphere light for natural sky/ground color variation */}
       <hemisphereLight
-        color={themeConfig.hemiSkyColor}
-        groundColor={themeConfig.hemiGroundColor}
-        intensity={themeConfig.hemiIntensity}
+        color={0xdde6db} // soft sky
+        groundColor={0x221f1b} // dark earth
+        intensity={isBoard ? 2.25 : 1.8}
       />
 
-      {/* Directional key light with soft shadows */}
+      {/* Warm directional key light with soft shadows */}
       <directionalLight
-        color={themeConfig.dirColor}
-        intensity={themeConfig.dirIntensity}
-        position={themeConfig.dirPosition}
+        color={0xffdfc2}
+        intensity={isBoard ? 3.9 : 3.0}
+        position={[15, 35, 20]}
         castShadow
         shadow-mapSize={[2048, 2048]}
         shadow-camera-near={0.5}
-        shadow-camera-far={60}
-        shadow-camera-left={-25}
-        shadow-camera-right={25}
-        shadow-camera-top={25}
-        shadow-camera-bottom={-25}
+        shadow-camera-far={80}
+        shadow-camera-left={-30}
+        shadow-camera-right={30}
+        shadow-camera-top={30}
+        shadow-camera-bottom={-30}
         shadow-bias={-0.0005}
+      />
+
+      {/* Subtle cool fill light */}
+      <directionalLight
+        color={0x8ab09e}
+        intensity={isBoard ? 2.0 : 1.5}
+        position={[-15, 25, -20]}
       />
 
       {/* Atmospheric fog */}
       <fog
         attach="fog"
-        color={themeConfig.fogColor}
-        near={themeConfig.fogNear}
-        far={themeConfig.fogFar}
+        color={isBlind ? '#05070a' : themeConfig.fogColor}
+        near={isBlind ? 8 : (isBoard ? 50 : 10)}
+        far={isBlind ? 32 : (isBoard ? 300 : 60)}
       />
 
       {/* ================================================================
@@ -124,10 +145,14 @@ function MazeSceneInner({
         hiddenPaths={hiddenPaths}
         decoys={decoys}
         sequenceLocks={sequenceLocks}
+        commitmentZones={commitmentZones}
+        routeSegments={routeSegments}
+        mirrorZones={mirrorZones}
         switchActive={switchActive}
         gateOpen={gateOpen}
         isFallingWalls={isFallingWalls}
         isBlind={isBlind}
+        visibleSet={visibleSet}
         blindCenterPos={isBlind ? playerPos : null}
         themeConfig={themeConfig}
       />
@@ -144,6 +169,7 @@ function MazeSceneInner({
           playerLightIntensity={themeConfig.playerLightIntensity}
           playerLightDistance={themeConfig.playerLightDistance}
           reducedMotion={reducedMotion}
+          visualPosRef={visualPlayerPosRef}
         />
       )}
     </>
@@ -167,6 +193,9 @@ export default function MazeScene({
   hiddenPaths,
   decoys = [],
   sequenceLocks,
+  commitmentZones = [],
+  routeSegments = [],
+  mirrorZones = [],
   playerPos,
   isMoving,
   blockedBump,
@@ -174,10 +203,12 @@ export default function MazeScene({
   gateOpen,
   isFallingWalls,
   isBlind,
+  visibleSet,
   focusPos,
   moveDir,
   gridWidth,
   gridHeight,
+  cameraMode = 'EXPLORER',
 }) {
   const { selectedTheme, reducedMotion } = useApp();
   const themeConfig = useMemo(() => getTheme3D(selectedTheme), [selectedTheme]);
@@ -235,6 +266,9 @@ export default function MazeScene({
             hiddenPaths={hiddenPaths}
         decoys={decoys}
             sequenceLocks={sequenceLocks}
+            commitmentZones={commitmentZones}
+            routeSegments={routeSegments}
+            mirrorZones={mirrorZones}
             playerPos={playerPos}
             isMoving={isMoving}
             blockedBump={blockedBump}
@@ -242,12 +276,14 @@ export default function MazeScene({
             gateOpen={gateOpen}
             isFallingWalls={isFallingWalls}
             isBlind={isBlind}
+            visibleSet={visibleSet}
             focusPos={focusPos}
             moveDir={moveDir}
             gridWidth={gridWidth}
             gridHeight={gridHeight}
             themeConfig={themeConfig}
             reducedMotion={reducedMotion}
+            cameraMode={cameraMode}
           />
         </Suspense>
       </Canvas>

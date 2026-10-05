@@ -77,6 +77,7 @@ export default function LegendPanel({ engineMode = 'MOCK FALLBACK MODE' }) {
             <span className="smartmaze-sym-desc">Reach to complete</span>
           </div>
         </div>
+
       </div>
 
       <div className="smartmaze-panel-footer">

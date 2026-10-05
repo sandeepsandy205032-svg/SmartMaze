@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useApp } from '../context/AppContext';
 import GhostButton from '../components/common/GhostButton';
 import './gameplay.css';
@@ -24,11 +24,29 @@ export default function HUD({
   challengeType = 0,
   challengeTimeRemaining = 0,
   challengeMoveLimit = 0,
+  cameraMode = 'EXPLORER',
+  activeMirrorZoneType = 0,
+  onSelectCameraMode,
   onReturn,
   onPause,
 }) {
   const { reducedMotion, toggleReducedMotion } = useApp();
   const [seconds, setSeconds] = useState(0);
+  const [isCameraDropdownOpen, setIsCameraDropdownOpen] = useState(false);
+  const dropdownRef = useRef(null);
+
+  // Click outside listener for dropdown
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+        setIsCameraDropdownOpen(false);
+      }
+    };
+    if (isCameraDropdownOpen) {
+      document.addEventListener('mousedown', handleClickOutside);
+    }
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [isCameraDropdownOpen]);
 
   // Live Gameplay Timer for normal mode
   useEffect(() => {
@@ -54,30 +72,35 @@ export default function HUD({
 
   return (
     <header className="smartmaze-hud-bar">
-      {/* 1. Brand Wordmark & Exit Action */}
+      {/* 1. Brand Wordmark */}
       <div className="smartmaze-hud-brand-group">
-        <GhostButton onClick={onReturn} leadingIcon={<span>‹</span>}>
-          HUB
-        </GhostButton>
         <div className="smartmaze-hud-brand-titles">
-          <span className="smartmaze-hud-title">SMARTMAZE</span>
-          <span className="smartmaze-hud-subtitle">EXPLORE • UNCOVER • SOLVE</span>
+          <span className="smartmaze-hud-title">◈ SMARTMAZE</span>
+          <span className="smartmaze-hud-subtitle">EXPLORE · UNCOVER · SOLVE</span>
         </div>
       </div>
 
-      {/* 2. Center Level Pill & Rule Indicator */}
-      <div className="smartmaze-hud-center-pill">
-        <div className="smartmaze-hud-level-tag">{levelName}</div>
-        <div className="smartmaze-hud-rule-desc">
-          <span className="smartmaze-rule-icon">◈</span>
-          <span>{rule}</span>
-        </div>
-      </div>
+      {/* 2. Center removed for single authoritative objective panel */}
 
-      {/* 3. Right Gameplay Stats (Time, Moves, Pause) */}
+      {/* 3. Right Gameplay Stats (Time, Moves, Camera, Pause) */}
       <div className="smartmaze-hud-stats-group">
+        {activeMirrorZoneType > 0 && (
+          <>
+            <div className="smartmaze-hud-stat-box" style={{ border: '1px solid rgba(245, 201, 123, 0.4)', background: 'rgba(35, 28, 20, 0.6)' }}>
+              <span className="smartmaze-stat-icon">🪞</span>
+              <div className="smartmaze-stat-meta">
+                <span className="smartmaze-stat-label" style={{ color: '#e6ca9c' }}>MIRROR</span>
+                <span className="smartmaze-stat-value" style={{ color: '#f5c97b' }}>
+                  {activeMirrorZoneType === 1 ? 'FULL' : activeMirrorZoneType === 2 ? 'HORIZ' : 'VERT'}
+                </span>
+              </div>
+            </div>
+            <div className="smartmaze-hud-separator" />
+          </>
+        )}
+
         <div className="smartmaze-hud-stat-box">
-          <span className="smartmaze-stat-icon">⏳</span>
+          <span className="smartmaze-stat-icon">◷</span>
           <div className="smartmaze-stat-meta">
             <span className="smartmaze-stat-label">
               {isTimeTrialMode ? 'TIME REMAINING' : 'TIME'}
@@ -88,8 +111,10 @@ export default function HUD({
           </div>
         </div>
 
+        <div className="smartmaze-hud-separator" />
+
         <div className="smartmaze-hud-stat-box">
-          <span className="smartmaze-stat-icon">👣</span>
+          <span className="smartmaze-stat-icon">◇</span>
           <div className="smartmaze-stat-meta">
             <span className="smartmaze-stat-label">
               {isMinimalMovesMode ? 'MOVES / TARGET' : 'MOVES'}
@@ -102,13 +127,51 @@ export default function HUD({
           </div>
         </div>
 
+        <div className="smartmaze-hud-separator" />
+
+        <div 
+          ref={dropdownRef}
+          className="smartmaze-hud-stat-box smartmaze-camera-dropdown-container" 
+          style={{ minWidth: '120px', cursor: 'pointer', position: 'relative' }}
+          onClick={() => setIsCameraDropdownOpen((prev) => !prev)}
+        >
+          <span className="smartmaze-stat-icon">◉</span>
+          <div className="smartmaze-stat-meta">
+            <span className="smartmaze-stat-label">VIEW</span>
+            <span className="smartmaze-stat-value">{cameraMode}</span>
+          </div>
+
+          {isCameraDropdownOpen && (
+            <div className="smartmaze-camera-dropdown">
+              {['EXPLORER', 'CINEMATIC', 'TACTICAL', 'BOARD'].filter(mode => {
+                if (isChallengeMode && challengeType === 3 && mode === 'BOARD') return false;
+                return true;
+              }).map((mode) => (
+                <div 
+                  key={mode}
+                  className={`smartmaze-camera-dropdown-item ${cameraMode === mode ? 'active' : ''}`}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    if (onSelectCameraMode) onSelectCameraMode(mode);
+                    setIsCameraDropdownOpen(false);
+                  }}
+                >
+                  {mode}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="smartmaze-hud-separator" />
+
         <button
           type="button"
           onClick={onPause || onReturn}
           className="smartmaze-hud-pause-btn"
           title="Pause Game (ESC)"
         >
-          <span className="smartmaze-pause-icon">Ⅱ</span>
+          <span className="smartmaze-pause-icon">II</span>
           <span className="smartmaze-pause-text">PAUSE</span>
         </button>
 

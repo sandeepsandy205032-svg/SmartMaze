@@ -277,6 +277,51 @@ export function movePlayer(direction) {
 }
 
 /**
+ * Trigger Contextual Interaction in C++ GameEngine
+ * @returns {boolean} true if an interaction succeeded
+ */
+export function interact() {
+  if (wasmInstance && typeof wasmInstance._interact === 'function') {
+    return Boolean(wasmInstance._interact());
+  }
+  return false;
+}
+
+export function getSanctuaryState() {
+  if (wasmInstance && typeof wasmInstance._getSanctuaryState === 'function') {
+    return wasmInstance._getSanctuaryState();
+  }
+  return 0; // INITIAL
+}
+
+export function getSanctuaryAttempts() {
+  if (wasmInstance && typeof wasmInstance._getSanctuaryAttempts === 'function') {
+    return wasmInstance._getSanctuaryAttempts();
+  }
+  return 3;
+}
+
+export function isMistakeStateActive() {
+  if (wasmInstance && typeof wasmInstance._isMistakeStateActive === 'function') {
+    return Boolean(wasmInstance._isMistakeStateActive());
+  }
+  return false;
+}
+
+export function resetSanctuaryAttempt() {
+  if (wasmInstance && typeof wasmInstance._resetSanctuaryAttempt === 'function') {
+    wasmInstance._resetSanctuaryAttempt();
+  }
+}
+
+export function isLevelFailed() {
+  if (wasmInstance && typeof wasmInstance._isLevelFailed === 'function') {
+    return Boolean(wasmInstance._isLevelFailed());
+  }
+  return false;
+}
+
+/**
  * Retrieve current player X coordinate directly from Engine
  */
 export function getPlayerX() {
@@ -534,6 +579,122 @@ export function getSequenceLocks() {
 }
 
 /**
+ * Retrieve Commitment Zones state from C++ GameEngine via WASM
+ */
+export function getCommitmentZones() {
+  if (wasmInstance && typeof wasmInstance._getCommitmentZoneCount === 'function') {
+    const count = wasmInstance._getCommitmentZoneCount();
+    const result = [];
+    for (let i = 0; i < count; i++) {
+      const cellCount = wasmInstance._getCommitmentZoneCellCount(i);
+      const affectedCells = [];
+      for (let c = 0; c < cellCount; c++) {
+        affectedCells.push({
+          x: wasmInstance._getCommitmentZoneCellX(i, c),
+          y: wasmInstance._getCommitmentZoneCellY(i, c),
+        });
+      }
+      result.push({
+        id: i + 1,
+        triggerPosition: {
+          x: wasmInstance._getCommitmentZoneTriggerX(i),
+          y: wasmInstance._getCommitmentZoneTriggerY(i),
+        },
+        affectedCells: affectedCells,
+        state: wasmInstance._getCommitmentZoneState(i), // 0=OPEN, 1=COLLAPSING, 2=COLLAPSED
+      });
+    }
+    return result;
+  }
+  return [];
+}
+
+export function getCommitmentZoneCount() {
+  if (wasmInstance && typeof wasmInstance._getCommitmentZoneCount === 'function') {
+    return wasmInstance._getCommitmentZoneCount();
+  }
+  return 0;
+}
+
+export const MIRROR_ZONE_TYPE = {
+  NONE: 0,
+  FULL: 1,
+  HORIZONTAL: 2,
+  VERTICAL: 3,
+};
+
+/**
+ * Retrieve active Mirror Zone Type for player's current cell (0=NONE, 1=FULL, 2=HORIZONTAL, 3=VERTICAL)
+ */
+export function getActiveMirrorZoneType() {
+  if (wasmInstance && typeof wasmInstance._getActiveMirrorZoneType === 'function') {
+    return wasmInstance._getActiveMirrorZoneType();
+  }
+  return MIRROR_ZONE_TYPE.NONE;
+}
+
+/**
+ * Retrieve Mirror Zone Type at specific coordinates (x, y)
+ */
+export function getMirrorZoneTypeAt(x, y) {
+  if (wasmInstance && typeof wasmInstance._getMirrorZoneTypeAt === 'function') {
+    return wasmInstance._getMirrorZoneTypeAt(x, y);
+  }
+  return MIRROR_ZONE_TYPE.NONE;
+}
+
+/**
+ * Retrieve all Mirror Zones defined in the current level
+ */
+export function getMirrorZones() {
+  if (wasmInstance && typeof wasmInstance._getMirrorZoneCount === 'function') {
+    const count = wasmInstance._getMirrorZoneCount();
+    const result = [];
+    for (let i = 0; i < count; i++) {
+      result.push({
+        id: i + 1,
+        type: wasmInstance._getMirrorZoneType(i),
+        minX: wasmInstance._getMirrorZoneMinX(i),
+        minY: wasmInstance._getMirrorZoneMinY(i),
+        maxX: wasmInstance._getMirrorZoneMaxX(i),
+        maxY: wasmInstance._getMirrorZoneMaxY(i),
+      });
+    }
+    return result;
+  }
+  return [];
+}
+
+/**
+ * Retrieve Level 4 route segments (dynamically collapsed by player route tracking)
+ * Returns array of: { id, state, cells: [{x, y}] }
+ * state: 0=ACTIVE(not yet collapsed), 1=COLLAPSING, 2=COLLAPSED
+ */
+export function getRouteSegments() {
+  if (wasmInstance && typeof wasmInstance._getRouteSegmentCount === 'function') {
+    const count = wasmInstance._getRouteSegmentCount();
+    const result = [];
+    for (let i = 0; i < count; i++) {
+      const cellCount = wasmInstance._getRouteSegmentCellCount(i);
+      const cells = [];
+      for (let c = 0; c < cellCount; c++) {
+        cells.push({
+          x: wasmInstance._getRouteSegmentCellX(i, c),
+          y: wasmInstance._getRouteSegmentCellY(i, c),
+        });
+      }
+      result.push({
+        id: wasmInstance._getRouteSegmentId(i),
+        state: wasmInstance._getRouteSegmentState(i),
+        cells,
+      });
+    }
+    return result;
+  }
+  return [];
+}
+
+/**
  * Retrieve Move Limit from C++ GameEngine via WASM
  */
 export function getMoveLimit() {
@@ -652,20 +813,34 @@ export function getLoadedMazeData() {
   }
 
   const grid = [];
+  let minX = width, maxX = 0, minY = height, maxY = 0;
+  
   for (let y = 0; y < height; y++) {
     const row = [];
     for (let x = 0; x < width; x++) {
-      let isWall = 0;
+      let cellType = 0;
       if (wasmInstance && typeof wasmInstance._getMazeCell === 'function') {
-        isWall = wasmInstance._getMazeCell(x, y);
+        cellType = wasmInstance._getMazeCell(x, y);
       } else {
         // Border wall fallback
-        isWall = (y === 0 || y === height - 1 || x === 0 || x === width - 1) ? 1 : 0;
+        cellType = (y === 0 || y === height - 1 || x === 0 || x === width - 1) ? 1 : 0;
       }
-      row.push(isWall);
+      row.push(cellType);
+      
+      // If it is not VOID, update bounding box
+      if (cellType !== 2) {
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+        if (y < minY) minY = y;
+        if (y > maxY) maxY = y;
+      }
     }
     grid.push(row);
   }
+  
+  // If the level is entirely void (shouldn't happen), reset bounds safely
+  if (minX > maxX) { minX = 0; maxX = width - 1; }
+  if (minY > maxY) { minY = 0; maxY = height - 1; }
 
   const levelNames = [
     "01 — The Threshold", "02 — Verdant Passages", "03 — Monolith of Shifts", "04 — Abyssal Echoes", "05 — The Sunken Sanctuary",
@@ -683,7 +858,89 @@ export function getLoadedMazeData() {
     start,
     goal,
     grid,
+    bounds: { minX, maxX, minY, maxY },
   };
+}
+
+// ============================================================================
+// Visibility WASM JS Adapter Functions
+// ============================================================================
+
+export function getVisibility(width, height) {
+  const visibleSet = new Set();
+  const discoveredSet = new Set();
+  
+  if (wasmInstance && typeof wasmInstance._getMazeCellVisible === 'function') {
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        if (wasmInstance._getMazeCellVisible(x, y)) visibleSet.add(`${x}-${y}`);
+        if (wasmInstance._getMazeCellDiscovered(x, y)) discoveredSet.add(`${x}-${y}`);
+      }
+    }
+  } else {
+    // If not supported, everything is visible
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        visibleSet.add(`${x}-${y}`);
+        discoveredSet.add(`${x}-${y}`);
+      }
+    }
+  }
+  
+  return { visibleSet, discoveredSet };
+}
+
+// ============================================================================
+// Narrative Message & Objective WASM JS Adapter Functions
+// ============================================================================
+
+export function getObjective() {
+  if (wasmInstance && typeof wasmInstance._getObjectiveTitle === 'function') {
+    const mainTitle = wasmInstance.UTF8ToString(wasmInstance._getObjectiveTitle());
+    const mainDescription = wasmInstance.UTF8ToString(wasmInstance._getObjectiveDescription());
+    const stepCount = wasmInstance._getObjectiveStepCount();
+    const steps = [];
+    for (let i = 0; i < stepCount; i++) {
+      steps.push({
+        id: i,
+        text: wasmInstance.UTF8ToString(wasmInstance._getObjectiveStepText(i)),
+        isCompleted: Boolean(wasmInstance._getObjectiveStepCompleted(i)),
+        isDiscovered: Boolean(wasmInstance._getObjectiveStepDiscovered ? wasmInstance._getObjectiveStepDiscovered(i) : true)
+      });
+    }
+    return {
+      mainTitle,
+      mainDescription,
+      steps
+    };
+  }
+  return null;
+}
+
+export function hasPendingMessage() {
+  if (wasmInstance && typeof wasmInstance._hasPendingMessage === 'function') {
+    return Boolean(wasmInstance._hasPendingMessage());
+  }
+  return false;
+}
+
+export function getPendingMessage() {
+  if (wasmInstance && typeof wasmInstance._hasPendingMessage === 'function' && wasmInstance._hasPendingMessage()) {
+    return {
+      id: wasmInstance._getPendingMessageId(),
+      category: wasmInstance._getPendingMessageCategory(),
+      title: wasmInstance.UTF8ToString(wasmInstance._getPendingMessageTitle()),
+      text: wasmInstance.UTF8ToString(wasmInstance._getPendingMessageText()),
+      buttonText: wasmInstance.UTF8ToString(wasmInstance._getPendingMessageButtonText())
+    };
+  }
+  return null;
+}
+
+export function dismissPendingMessage() {
+  if (wasmInstance && typeof wasmInstance._dismissPendingMessage === 'function') {
+    wasmInstance._dismissPendingMessage();
+  }
 }
 
 // ============================================================================
@@ -769,6 +1026,15 @@ export function getChallengeRank() {
     return rankStr || 'F';
   }
   return 'F';
+}
+
+// ============================================================================
+
+export function getChallengePhase() {
+  if (wasmInstance && typeof wasmInstance._getChallengePhase === 'function') {
+    return wasmInstance._getChallengePhase();
+  }
+  return 1;
 }
 
 // ============================================================================

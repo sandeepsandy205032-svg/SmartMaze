@@ -60,7 +60,7 @@ bool Maze::isWalkable(int x, int y) const {
         return false;
     }
     char cell = grid[y][x];
-    return cell != '#';
+    return cell != '#' && cell != '~';
 }
 
 char Maze::getCell(int x, int y) const {

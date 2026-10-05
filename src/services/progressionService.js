@@ -11,7 +11,18 @@ const LEVEL_OPTIMAL_MOVES = {
   16: 40, 17: 42, 18: 44, 19: 46, 20: 50,
 };
 
-const GRADE_HIERARCHY = { S: 4, A: 3, B: 2, C: 1 };
+const LEVEL_PAR_TIMES = {
+  1: 15, 2: 20, 3: 25, 4: 30, 5: 35,
+  6: 40, 7: 45, 8: 50, 9: 55, 10: 60,
+  11: 65, 12: 70, 13: 75, 14: 80, 15: 85,
+  16: 90, 17: 95, 18: 100, 19: 105, 20: 120,
+};
+
+const GRADE_A_THRESHOLD = 90;
+const GRADE_B_THRESHOLD = 75;
+const GRADE_C_THRESHOLD = 60;
+
+const GRADE_HIERARCHY = { A: 4, B: 3, C: 2, D: 1 };
 
 function createDefaultProgression() {
   const levels = {};
@@ -22,6 +33,7 @@ function createDefaultProgression() {
       completed: false,
       bestTime: null,
       bestMoves: null,
+      bestScore: null,
       bestGrade: null,
       attempts: 0,
       lastPlayed: null,
@@ -71,6 +83,11 @@ class ProgressionService {
               ...parsed.levels[id],
               levelId: id,
             };
+
+            // Reconcile stale grades to match the authoritative calculation for bestMoves
+            if (sanitizedLevels[id].bestMoves !== null) {
+              sanitizedLevels[id].bestGrade = this.evaluatePerformance(id, sanitizedLevels[id].bestMoves, sanitizedLevels[id].bestTime || 30).grade;
+            }
           }
         }
       }
@@ -148,6 +165,11 @@ class ProgressionService {
                   attempts: serverLvl.attempts || 0,
                   lastPlayed: serverLvl.lastPlayed,
                 };
+                
+                // Reconcile stale grades to match the authoritative calculation
+                if (this.state.levels[id].bestMoves !== null) {
+                  this.state.levels[id].bestGrade = this.evaluatePerformance(id, this.state.levels[id].bestMoves, this.state.levels[id].bestTime || 30).grade;
+                }
               }
             }
           }
@@ -200,14 +222,25 @@ class ProgressionService {
     return this.state;
   }
 
-  calculateGrade(levelId, moves) {
-    const optimal = LEVEL_OPTIMAL_MOVES[levelId] || 20;
-    const efficiency = (optimal / Math.max(1, moves)) * 100;
+  evaluatePerformance(levelId, moves, timeSeconds) {
+    const optimalMoves = LEVEL_OPTIMAL_MOVES[levelId] || 20;
+    const targetTime = LEVEL_PAR_TIMES[levelId] || 30;
 
-    if (efficiency >= 90) return 'S';
-    if (efficiency >= 80) return 'A';
-    if (efficiency >= 60) return 'B';
-    return 'C';
+    let moveEfficiency = (optimalMoves / Math.max(1, moves)) * 100;
+    let timeEfficiency = (targetTime / Math.max(1, timeSeconds)) * 100;
+
+    // Clamp efficiencies to 100 max
+    moveEfficiency = Math.min(100, moveEfficiency);
+    timeEfficiency = Math.min(100, timeEfficiency);
+
+    const performanceScore = Math.floor((moveEfficiency * 0.60) + (timeEfficiency * 0.40));
+
+    let grade = 'D';
+    if (performanceScore >= GRADE_A_THRESHOLD) grade = 'A';
+    else if (performanceScore >= GRADE_B_THRESHOLD) grade = 'B';
+    else if (performanceScore >= GRADE_C_THRESHOLD) grade = 'C';
+
+    return { score: performanceScore, grade };
   }
 
   recordLevelAttempt(levelId) {
@@ -249,23 +282,33 @@ class ProgressionService {
     lvl.completed = true;
     lvl.lastPlayed = new Date().toISOString();
 
-    // 2. Best Time check
-    if (lvl.bestTime === null || time < lvl.bestTime) {
+    const { score: currentScore, grade: currentGrade } = this.evaluatePerformance(levelId, moves, time);
+
+    // 2. Atomic Best Run check
+    let isBetterRun = false;
+    if (lvl.bestScore == null) {
+      isBetterRun = true;
+    } else {
+      if (currentScore > lvl.bestScore) {
+        isBetterRun = true;
+      } else if (currentScore === lvl.bestScore) {
+        if (lvl.bestMoves === null || moves < lvl.bestMoves) {
+          isBetterRun = true;
+        } else if (moves === lvl.bestMoves && (lvl.bestTime === null || time < lvl.bestTime)) {
+          isBetterRun = true;
+        }
+      }
+    }
+
+    if (isBetterRun) {
+      if (lvl.bestTime === null || time < lvl.bestTime) isNewBestTime = true;
+      if (lvl.bestMoves === null || moves < lvl.bestMoves) isNewBestMoves = true;
+      if (lvl.bestGrade === null || (GRADE_HIERARCHY[currentGrade] || 0) > (GRADE_HIERARCHY[lvl.bestGrade] || 0)) isNewBestGrade = true;
+
       lvl.bestTime = time;
-      isNewBestTime = true;
-    }
-
-    // 3. Best Moves check
-    if (lvl.bestMoves === null || moves < lvl.bestMoves) {
       lvl.bestMoves = moves;
-      isNewBestMoves = true;
-    }
-
-    // 4. Grade check
-    const grade = this.calculateGrade(levelId, moves);
-    if (lvl.bestGrade === null || (GRADE_HIERARCHY[grade] || 0) > (GRADE_HIERARCHY[lvl.bestGrade] || 0)) {
-      lvl.bestGrade = grade;
-      isNewBestGrade = true;
+      lvl.bestScore = currentScore;
+      lvl.bestGrade = currentGrade;
     }
 
     // 5. Unlock Next Level
@@ -291,7 +334,7 @@ class ProgressionService {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       credentials: 'include',
-      body: JSON.stringify({ levelId, completed: true, time, moves, grade }),
+      body: JSON.stringify({ levelId, completed: true, time, moves, score: currentScore, grade: currentGrade }),
     }).catch((err) => {
       console.warn('Level progress server sync error:', err);
     });
@@ -302,7 +345,14 @@ class ProgressionService {
       isNewBestMoves,
       isNewBestGrade,
       nextLevelUnlocked,
-      grade,
+      score: currentScore,
+      grade: currentGrade,
+      result: {
+        bestTime: lvl.bestTime,
+        bestMoves: lvl.bestMoves,
+        bestScore: lvl.bestScore,
+        bestGrade: lvl.bestGrade
+      }
     };
   }
 

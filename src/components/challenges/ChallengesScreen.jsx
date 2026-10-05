@@ -66,6 +66,16 @@ export const CHALLENGE_DEFINITIONS = [
     targetMoves: null,
     eligibleLevels: [2, 5, 9, 13, 17, 20],
   },
+  {
+    id: 7,
+    name: '07 — SHIFTING GOAL',
+    tagline: 'THE DESTINATION IS A LIE',
+    description: 'Reaching the visible goal is only Phase 1. Upon arrival, the goal shifts to a hidden location. Adapt and navigate to the true exit.',
+    icon: '💎',
+    timeLimit: null,
+    targetMoves: null,
+    eligibleLevels: [3, 7, 12, 16, 19],
+  },
 ];
 
 /**

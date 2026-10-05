@@ -1,0 +1,76 @@
+
+==================================================
+L03 Validation
+==================================================
+Dimensions: 15x15
+S at (1, 1), G at (13, 1)
+S -> OneWay1 reachable: True
+Normal BFS distance (ignores OneWays): -1
+OneWay-aware solution distance: -1
+Reverse traversal OW1 possible: True
+
+==================================================
+L04 Validation
+==================================================
+Dimensions: 17x17
+S at (1, 1), G at (15, 1)
+STATE 0: S -> Switch reachable: True
+STATE 0: S -> Goal blocked: False
+STATE 1: Switch -> Goal reachable: True
+
+==================================================
+L05 Validation
+==================================================
+Dimensions: 17x17
+S at (1, 1), G at (9, 9)
+Gate 1 Closed -> Plate inaccessible: False
+Gate 2 Closed -> Goal inaccessible: False
+S -> Switch reachable: True
+Switch -> Plate (Gate 1 Open): True
+Plate -> Goal (Gate 2 Open): True
+
+==================================================
+L06 Validation
+==================================================
+Dimensions: 17x17
+S at (1, 1), G at (15, 15)
+Shortest path length: 64
+
+==================================================
+L07 Validation
+==================================================
+Dimensions: 17x17
+S at (1, 1), G at (15, 1)
+STATE 0: S -> Trigger reachable: True
+STATE 0: S -> Goal unreachable: False
+STATE 1: Trigger -> Goal reachable: True
+
+==================================================
+L08 Validation
+==================================================
+Dimensions: 17x17
+S at (1, 1), G at (15, 15)
+Before Switch: S -> Switch reachable: True
+Before Switch: S -> Goal impossible: True
+After Switch: Switch -> Goal reachable: True
+
+==================================================
+L09 Validation
+==================================================
+Dimensions: 17x17
+S at (1, 1), G at (15, 1)
+S -> Gate blocked (Before Seq): True
+S -> Rune 1 reachable: True
+S -> Rune 2 reachable: True
+S -> Rune 3 reachable: True
+Correct Seq (R1->R2->R3->Goal): True
+
+==================================================
+L10 Validation
+==================================================
+Dimensions: 17x17
+S at (1, 1), G at (15, 15)
+S -> Decoy reachable: False
+S -> Switch reachable: False
+Before Switch: S -> Goal impossible: True
+After Switch: Switch -> Goal reachable: True

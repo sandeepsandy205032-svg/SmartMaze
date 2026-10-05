@@ -111,6 +111,15 @@ struct DecoyDefinition {
     Position position;
 };
 
+/**
+ * CommitmentZoneDefinition - Irreversible route closure mechanic
+ */
+struct CommitmentZoneDefinition {
+    int id;
+    Position triggerPosition;
+    std::vector<Position> affectedCells;
+};
+
 // ============================================================================
 // Transient Runtime State Structs
 // ============================================================================
@@ -183,6 +192,55 @@ struct RuntimeHiddenPathState {
 struct RuntimeDecoyState {
     int id;
     Position position;
+};
+
+struct RuntimeCommitmentZoneState {
+    int id;
+    Position triggerPosition;
+    std::vector<Position> affectedCells;
+    int state; // 0 = OPEN, 1 = COLLAPSING, 2 = COLLAPSED
+};
+
+/**
+ * RouteSegment — Runtime tracked corridor segment for Level 4 route-collapse mechanic
+ * Each segment is a list of cells the player has walked through between two junctions.
+ * State: 0 = ACTIVE (current route), 1 = COLLAPSING (visual), 2 = COLLAPSED (solid)
+ */
+struct RouteSegment {
+    int id;
+    std::vector<Position> cells;  // ordered cells the player walked through
+    int state;                    // 0=ACTIVE, 1=COLLAPSING, 2=COLLAPSED
+};
+
+/**
+ * MirrorZoneType — Level 5 Mirror Maze Control Transformation Types
+ */
+enum class MirrorZoneType {
+    NONE = 0,
+    FULL = 1,
+    HORIZONTAL = 2,
+    VERTICAL = 3
+};
+
+/**
+ * MirrorZoneDefinition — Bounding box area for deterministic mirror zones
+ */
+struct MirrorZoneDefinition {
+    int id;
+    MirrorZoneType type;
+    int minX;
+    int minY;
+    int maxX;
+    int maxY;
+};
+
+struct RuntimeMirrorZoneState {
+    int id;
+    MirrorZoneType type;
+    int minX;
+    int minY;
+    int maxX;
+    int maxY;
 };
 
 #endif // SMARTMAZE_PUZZLEOBJECTS_H

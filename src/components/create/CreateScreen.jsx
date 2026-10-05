@@ -304,7 +304,7 @@ export default function CreateScreen() {
             {isValidating ? 'VALIDATING...' : '✔ VALIDATE'}
           </PrimaryButton>
 
-          <PrimaryButton onClick={handleTestPlay} style={{ padding: '0.45rem 1.25rem', background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)' }}>
+          <PrimaryButton onClick={handleTestPlay} style={{ padding: '0.45rem 1.25rem', background: 'rgba(200, 159, 101, 0.2)', border: '1px solid var(--color-antique-amber)', color: 'var(--color-antique-amber)' }}>
             ▶ TEST MAZE
           </PrimaryButton>
         </div>
@@ -347,8 +347,8 @@ export default function CreateScreen() {
               </div>
             </div>
 
-            <div style={{ marginTop: 'auto', background: 'rgba(255,255,255,0.02)', padding: '0.8rem', borderRadius: '10px', fontSize: '0.75rem', color: '#64748b' }}>
-              <strong style={{ color: '#38bdf8' }}>Editor Tip:</strong> Click or hold mouse button & drag over grid cells to continuously draw walls or passages.
+            <div style={{ marginTop: 'auto', background: 'rgba(0,0,0,0.2)', padding: '0.8rem', borderRadius: '10px', fontSize: '0.75rem', color: 'var(--color-muted-sage)' }}>
+              <strong style={{ color: 'var(--color-antique-amber)' }}>Editor Tip:</strong> Click or hold mouse button & drag over grid cells to continuously draw walls or passages.
             </div>
           </GlassContainer>
         </aside>
@@ -394,7 +394,7 @@ export default function CreateScreen() {
                 {valResult.code === VALIDATION_CODE.VALID ? '✦' : '⚠️'} {valResult.message}
               </span>
               {valResult.code === VALIDATION_CODE.VALID && (
-                <span style={{ color: '#38bdf8', fontWeight: '800' }}>
+                <span style={{ color: 'var(--color-antique-amber)', fontWeight: '700' }}>
                   BFS SHORTEST PATH: {valResult.shortestPathMoves} MOVES
                 </span>
               )}
@@ -410,15 +410,15 @@ export default function CreateScreen() {
             <h3 className="smartmaze-modal-title">💾 SAVE & LOAD CUSTOM LABYRINTHS</h3>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-              <label style={{ fontSize: '0.8rem', color: '#94a3b8', fontWeight: '700' }}>MAZE TITLE</label>
+              <label style={{ fontSize: '0.8rem', color: 'var(--color-muted-sage)', fontWeight: '700' }}>MAZE TITLE</label>
               <input
                 type="text"
                 value={mazeName}
                 onChange={(e) => setMazeName(e.target.value)}
                 style={{
-                  background: 'rgba(255,255,255,0.05)',
-                  border: '1px solid rgba(255,255,255,0.15)',
-                  color: '#fff',
+                  background: 'rgba(0,0,0,0.4)',
+                  border: '1px solid var(--surface-secondary-border)',
+                  color: 'var(--color-soft-ivory)',
                   padding: '0.65rem 0.85rem',
                   borderRadius: '10px',
                   fontSize: '0.9rem',
@@ -431,20 +431,20 @@ export default function CreateScreen() {
             </div>
 
             <div>
-              <h4 style={{ fontSize: '0.8rem', color: '#64748b', textTransform: 'uppercase', marginBottom: '0.75rem', fontWeight: '800' }}>
+              <h4 style={{ fontSize: '0.8rem', color: 'var(--color-muted-sage)', textTransform: 'uppercase', marginBottom: '0.75rem', fontWeight: '800' }}>
                 SAVED CREATIONS ({savedLevels.length})
               </h4>
               <div className="smartmaze-custom-level-list">
                 {savedLevels.length === 0 ? (
-                  <span style={{ fontSize: '0.8rem', color: '#64748b', fontStyle: 'italic' }}>
+                  <span style={{ fontSize: '0.8rem', color: 'var(--color-muted-sage)', fontStyle: 'italic' }}>
                     No saved custom levels found in local storage.
                   </span>
                 ) : (
                   savedLevels.map((lvl) => (
                     <div key={lvl.id} className="smartmaze-custom-level-item">
                       <div>
-                        <div style={{ fontWeight: '700', fontSize: '0.9rem', color: '#f1f5f9' }}>{lvl.name}</div>
-                        <div style={{ fontSize: '0.72rem', color: '#64748b' }}>
+                        <div style={{ fontWeight: '700', fontSize: '0.9rem', color: 'var(--color-soft-ivory)' }}>{lvl.name}</div>
+                        <div style={{ fontSize: '0.72rem', color: 'var(--color-muted-sage)' }}>
                           {lvl.width}×{lvl.height} Grid | Created: {new Date(lvl.createdAt).toLocaleDateString()}
                         </div>
                       </div>
@@ -452,7 +452,7 @@ export default function CreateScreen() {
                         <PrimaryButton onClick={() => handleLoadLevel(lvl)} style={{ padding: '0.35rem 0.65rem', fontSize: '0.75rem' }}>
                           LOAD
                         </PrimaryButton>
-                        <GhostButton onClick={(e) => handleDeleteLevel(lvl.id, e)} style={{ padding: '0.35rem 0.65rem', fontSize: '0.75rem', color: '#ef4444' }}>
+                        <GhostButton onClick={(e) => handleDeleteLevel(lvl.id, e)} style={{ padding: '0.35rem 0.65rem', fontSize: '0.75rem', color: '#e57373' }}>
                           DELETE
                         </GhostButton>
                       </div>

@@ -1,0 +1,102 @@
+
+==================================================
+L03
+==================================================
+Dimensions: 15x15 PASS
+Allowed chars only: PASS
+Exactly one S: PASS
+Exactly one G: PASS
+S coordinate: (1, 1) PASS
+G coordinate: (13, 1) PASS
+Base reachable: True
+One-way reachable: PASS (36)
+
+==================================================
+L04
+==================================================
+Dimensions: 17x17 PASS
+Allowed chars only: PASS
+Exactly one S: PASS
+Exactly one G: PASS
+S coordinate: (1, 1) PASS
+G coordinate: (15, 1) PASS
+State 0 -> Switch: FAIL
+State 0 -> Goal blocked: PASS
+State 1 -> Goal: PASS
+
+==================================================
+L05
+==================================================
+Dimensions: 17x17 PASS
+Allowed chars only: PASS
+Exactly one S: PASS
+Exactly one G: PASS
+S coordinate: (1, 1) PASS
+G coordinate: (9, 9) PASS
+Start -> Switch: PASS
+Switch -> Plate: PASS
+Plate -> Goal: PASS
+
+==================================================
+L06
+==================================================
+Dimensions: 17x17 PASS
+Allowed chars only: PASS
+Exactly one S: PASS
+Exactly one G: PASS
+S coordinate: (1, 1) PASS
+G coordinate: (15, 15) PASS
+
+==================================================
+L07
+==================================================
+Dimensions: 17x17 PASS
+Allowed chars only: PASS
+Exactly one S: PASS
+Exactly one G: PASS
+S coordinate: (1, 1) PASS
+G coordinate: (15, 1) PASS
+State 0 -> Trigger: PASS
+State 0 -> Goal blocked: FAIL
+State 1 -> Goal: PASS
+
+==================================================
+L08
+==================================================
+Dimensions: 17x17 PASS
+Allowed chars only: PASS
+Exactly one S: PASS
+Exactly one G: PASS
+S coordinate: (1, 1) PASS
+G coordinate: (15, 15) PASS
+Start -> Switch: PASS
+Before reveal -> Goal blocked: PASS
+After reveal -> Goal: PASS
+
+==================================================
+L09
+==================================================
+Dimensions: 17x17 PASS
+Allowed chars only: PASS
+Exactly one S: PASS
+Exactly one G: PASS
+S coordinate: (1, 1) PASS
+G coordinate: (15, 1) PASS
+Before sequence -> Goal blocked: FAIL
+Start -> Rune 1: FAIL
+Rune 1 -> Rune 2: PASS
+Rune 2 -> Rune 3: PASS
+After sequence -> Goal: PASS
+
+==================================================
+L10
+==================================================
+Dimensions: 17x17 PASS
+Allowed chars only: PASS
+Exactly one S: PASS
+Exactly one G: PASS
+S coordinate: (1, 1) PASS
+G coordinate: (15, 15) PASS
+Start -> Switch: PASS
+Before reveal -> Goal blocked: PASS
+After reveal -> Goal: PASS

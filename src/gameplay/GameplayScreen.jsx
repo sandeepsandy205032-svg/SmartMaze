@@ -3,13 +3,14 @@ import { useApp } from '../context/AppContext';
 import ThemeEnvironment from './ThemeEnvironment';
 import HUD from './HUD';
 import MazeScene from './MazeScene';
-import LegendPanel from './LegendPanel';
 import ControlsPanel from './ControlsPanel';
 import Minimap from './Minimap';
 import GoalCompletion from './GoalCompletion';
 import ChallengeCompletionModal from './ChallengeCompletionModal';
 import ChallengeFailureModal from './ChallengeFailureModal';
 import PauseModal from './PauseModal';
+import NarrativeMessageModal from './NarrativeMessageModal';
+import ObjectivePanel from './ObjectivePanel';
 import * as smartMazeEngine from '../wasm/smartMazeEngine';
 import './gameplay.css';
 
@@ -52,6 +53,8 @@ export default function GameplayScreen() {
   const [movesRemaining, setMovesRemaining] = useState(-1);
   const [moveDir, setMoveDir] = useState({ dx: 0, dy: 0 });
   const [isMoving, setIsMoving] = useState(false);
+  const isMovingTimeoutRef = useRef(null);
+  const lastMoveTimeRef = useRef(0);
   const [blockedBump, setBlockedBump] = useState(null);
   const [switches, setSwitches] = useState([]);
   const [gates, setGates] = useState([]);
@@ -63,10 +66,20 @@ export default function GameplayScreen() {
   const [hiddenPaths, setHiddenPaths] = useState([]);
   const [decoys, setDecoys] = useState([]);
   const [sequenceLocks, setSequenceLocks] = useState([]);
+  const [commitmentZones, setCommitmentZones] = useState([]);
+  const [routeSegments, setRouteSegments] = useState([]);
+  const [activeMirrorZoneType, setActiveMirrorZoneType] = useState(0);
+  const [mirrorZones, setMirrorZones] = useState([]);
   const [isCompleted, setIsCompleted] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
   const [levelElapsedTime, setLevelElapsedTime] = useState(0);
   const [completionRecord, setCompletionRecord] = useState(null);
+  const [pendingMessage, setPendingMessage] = useState(null);
+  const [objective, setObjective] = useState(null);
+
+  // Visibility State
+  const [visibleSet, setVisibleSet] = useState(new Set());
+  const [discoveredSet, setDiscoveredSet] = useState(new Set());
 
   // Challenge Mode Live State
   const [isChallengeMode, setIsChallengeMode] = useState(false);
@@ -77,64 +90,118 @@ export default function GameplayScreen() {
   const [isChallengeFailed, setIsChallengeFailed] = useState(false);
   const [isChallengeCompleted, setIsChallengeCompleted] = useState(false);
   const [challengeRank, setChallengeRank] = useState('S');
+  const [challengePhase, setChallengePhase] = useState(1);
+
+  // Camera State
+  const [cameraMode, setCameraMode] = useState('EXPLORER');
+
+  // Dynamic HUD Auto-Hide State
+  const [hudVisible, setHudVisible] = useState(true);
+
+  // Level 2 Sanctuary State
+  const [sanctuaryState, setSanctuaryState] = useState(0);
+  const [sanctuaryAttempts, setSanctuaryAttempts] = useState(3);
+  const [isMistakeAnimating, setIsMistakeAnimating] = useState(false);
+  const [isLevelFailed, setIsLevelFailed] = useState(false);
 
   // Initialize Game Engine with selected level on mount & screen transition
   useEffect(() => {
+    const syncState = () => {
+      const activeData = smartMazeEngine.getLoadedMazeData();
+      setEngineMode(smartMazeEngine.getEngineMode());
+      setMazeData(activeData);
+      setPlayerPos({ x: smartMazeEngine.getPlayerX(), y: smartMazeEngine.getPlayerY() });
+      setMoves(smartMazeEngine.getMoveCount());
+      setMovesRemaining(smartMazeEngine.getMovesRemaining());
+      setSwitches(smartMazeEngine.getSwitches());
+      setGates(smartMazeEngine.getGates());
+      setPressurePlates(smartMazeEngine.getPressurePlates());
+      setOneWayPaths(smartMazeEngine.getOneWayPaths());
+      setMovingWalls(smartMazeEngine.getMovingWalls());
+      setStateChanges(smartMazeEngine.getStateChanges());
+      setTemporaryPaths(smartMazeEngine.getTemporaryPaths());
+      setHiddenPaths(smartMazeEngine.getHiddenPaths());
+      setDecoys(smartMazeEngine.getDecoys());
+      setSequenceLocks(smartMazeEngine.getSequenceLocks());
+      setCommitmentZones(smartMazeEngine.getCommitmentZones());
+      setRouteSegments(smartMazeEngine.getRouteSegments());
+      setActiveMirrorZoneType(smartMazeEngine.getActiveMirrorZoneType());
+      setMirrorZones(smartMazeEngine.getMirrorZones());
+      setIsCompleted(smartMazeEngine.isWon());
+      setIsPaused(false);
+      setLevelElapsedTime(0);
+      setCompletionRecord(null);
+      setSanctuaryState(smartMazeEngine.getSanctuaryState());
+      setSanctuaryAttempts(smartMazeEngine.getSanctuaryAttempts());
+      setIsLevelFailed(smartMazeEngine.isLevelFailed());
+
+      const vis = smartMazeEngine.getVisibility(activeData.width, activeData.height);
+      setVisibleSet(vis.visibleSet);
+      setDiscoveredSet(vis.discoveredSet);
+
+      const newObj = smartMazeEngine.getObjective();
+      setObjective(newObj);
+      if (smartMazeEngine.hasPendingMessage()) {
+        setPendingMessage(smartMazeEngine.getPendingMessage());
+      } else {
+        setPendingMessage(null);
+      }
+    };
+
+    const syncChallengeState = () => {
+      const isChActive = smartMazeEngine.isChallengeActive();
+      setIsChallengeMode(isChActive);
+      if (isChActive) {
+        setChallengeType(smartMazeEngine.getChallengeType());
+        setChallengeTimeLimit(smartMazeEngine.getChallengeTimeLimit());
+        setChallengeElapsedTime(smartMazeEngine.getChallengeElapsedTime());
+        setChallengeMoveLimit(smartMazeEngine.getChallengeMoveLimit());
+        setIsChallengeFailed(smartMazeEngine.isChallengeFailed());
+        setIsChallengeCompleted(smartMazeEngine.isChallengeCompleted());
+        setChallengePhase(smartMazeEngine.getChallengePhase());
+      }
+    };
+
     const isCh = smartMazeEngine.isChallengeActive();
     if (!isCh && selectedLevelId !== 0) {
-      smartMazeEngine.initializeLevel(selectedLevelId || 1);
-    }
-
-    const activeData = smartMazeEngine.getLoadedMazeData();
-    setEngineMode(smartMazeEngine.getEngineMode());
-    setMazeData(activeData);
-    setPlayerPos({ x: smartMazeEngine.getPlayerX(), y: smartMazeEngine.getPlayerY() });
-    setMoves(smartMazeEngine.getMoveCount());
-    setMovesRemaining(smartMazeEngine.getMovesRemaining());
-    setSwitches(smartMazeEngine.getSwitches());
-    setGates(smartMazeEngine.getGates());
-    setPressurePlates(smartMazeEngine.getPressurePlates());
-    setOneWayPaths(smartMazeEngine.getOneWayPaths());
-    setMovingWalls(smartMazeEngine.getMovingWalls());
-    setStateChanges(smartMazeEngine.getStateChanges());
-    setTemporaryPaths(smartMazeEngine.getTemporaryPaths());
-    setHiddenPaths(smartMazeEngine.getHiddenPaths());
-        setDecoys(smartMazeEngine.getDecoys());
-    setSequenceLocks(smartMazeEngine.getSequenceLocks());
-    setIsCompleted(smartMazeEngine.isWon());
-    setIsPaused(false);
-    setLevelElapsedTime(0);
-    setCompletionRecord(null);
-
-    // Sync Challenge state
-    setIsChallengeMode(isCh);
-    if (isCh) {
-      setChallengeType(smartMazeEngine.getChallengeType());
-      setChallengeTimeLimit(smartMazeEngine.getChallengeTimeLimit());
-      setChallengeElapsedTime(smartMazeEngine.getChallengeElapsedTime());
-      setChallengeMoveLimit(smartMazeEngine.getChallengeMoveLimit());
-      setIsChallengeFailed(smartMazeEngine.isChallengeFailed());
-      setIsChallengeCompleted(smartMazeEngine.isChallengeCompleted());
+      smartMazeEngine.initializeLevel(selectedLevelId || 1).then(() => {
+        syncState();
+        syncChallengeState();
+        console.log('LEVEL ' + (selectedLevelId || 1) + ' LOADED');
+        if ((selectedLevelId || 1) === 4) {
+            console.log('MAP = CIRCLE_RING');
+            console.log('CHALLENGE = ONE_DIRECTION');
+            console.log('COMMITMENT_ZONES = ' + smartMazeEngine.getCommitmentZoneCount());
+        }
+      });
+    } else {
+      syncState();
+      syncChallengeState();
     }
   }, [selectedLevelId, currentScreen]);
 
   // Standard Gameplay Elapsed Timer Ticker (100ms)
   useEffect(() => {
-    if (isChallengeMode || isCompleted || isPaused || introPhase !== 'ready') return;
+    if (isChallengeMode || isCompleted || isPaused || isLevelFailed || introPhase !== 'ready') return;
 
     const interval = setInterval(() => {
       setLevelElapsedTime((prev) => prev + 0.1);
     }, 100);
 
     return () => clearInterval(interval);
-  }, [isChallengeMode, isCompleted, isPaused, introPhase]);
+  }, [isChallengeMode, isCompleted, isPaused, isLevelFailed, introPhase]);
 
   // Challenge Timer Tick Loop (100ms interval)
   useEffect(() => {
     if (!isChallengeMode || isCompleted || isChallengeFailed || isChallengeCompleted || isPaused) return;
 
+    let lastTime = performance.now();
     const interval = setInterval(() => {
-      smartMazeEngine.updateChallengeTime(0.1);
+      const now = performance.now();
+      const delta = (now - lastTime) / 1000;
+      lastTime = now;
+      
+      smartMazeEngine.updateChallengeTime(delta);
       const elapsed = smartMazeEngine.getChallengeElapsedTime();
       const failed = smartMazeEngine.isChallengeFailed();
 
@@ -149,36 +216,76 @@ export default function GameplayScreen() {
 
   // Automated Opening Cinematic Sequence Timers
   useEffect(() => {
-    if (smartMazeEngine.isChallengeActive()) {
+    if (isChallengeMode && challengeType === 3) {
+      setBannerText('BLIND MAZE\nThe path is visible only where you stand.');
+      const timer = setTimeout(() => setBannerText(''), 2000);
+      return () => clearTimeout(timer);
+    } else {
+      setBannerText('🎯 REACH THE GOAL');
+      const timer = setTimeout(() => setBannerText(''), 2000);
+      return () => clearTimeout(timer);
+    }
+  }, [isChallengeMode, challengeType]);
+
+  useEffect(() => {
+    if (smartMazeEngine.isChallengeActive() && selectedLevelId === 0) {
       setIntroPhase('ready');
       setBannerText('');
       return;
     }
 
     setIntroPhase('goal_focus');
-    setBannerText('🎯 TARGET GOAL — REACH THE ANCIENT EXIT');
+    setBannerText(
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px' }}>
+        <div style={{ fontSize: '1.5rem', letterSpacing: '0.2em', color: 'var(--color-warm-sand)', textTransform: 'uppercase' }}>{mazeData.name}</div>
+        <div style={{ fontSize: '0.9rem', fontStyle: 'italic', color: 'var(--color-muted-sage)' }}>{mazeData.rule || 'Reach the goal.'}</div>
+      </div>
+    );
 
     const timer1 = setTimeout(() => {
       setIntroPhase('start_focus');
-      setBannerText('✦ START YOUR JOURNEY');
     }, 1500);
 
     const timer2 = setTimeout(() => {
       setIntroPhase('falling_walls');
-      setBannerText('⚔ LABYRINTH WALLS DESCENDING...');
     }, 3000);
 
     const timer3 = setTimeout(() => {
       setIntroPhase('ready');
-      setBannerText('');
+      setBannerText('HOLD + DRAG TO ADJUST VIEW');
     }, 4500);
+
+    const timer4 = setTimeout(() => {
+      setBannerText('');
+    }, 7000);
 
     return () => {
       clearTimeout(timer1);
       clearTimeout(timer2);
       clearTimeout(timer3);
+      clearTimeout(timer4);
     };
   }, [selectedLevelId]);
+
+  // Dynamic HUD Auto-Hide Logic
+  useEffect(() => {
+    // If paused, completed, or intro not ready, force HUD visible
+    if (isPaused || isCompleted || isChallengeCompleted || introPhase !== 'ready') {
+      setHudVisible(true);
+      return;
+    }
+
+    if (isMoving) {
+      // Hide immediately when moving
+      setHudVisible(false);
+    } else {
+      // Wait ~800ms after stopping to show
+      const timer = setTimeout(() => {
+        setHudVisible(true);
+      }, 800);
+      return () => clearTimeout(timer);
+    }
+  }, [isMoving, isPaused, isCompleted, isChallengeCompleted, introPhase]);
 
   const handleNextRealm = () => {
     if (selectedLevelId > 0 && selectedLevelId <= 20) {
@@ -198,35 +305,75 @@ export default function GameplayScreen() {
 
   const focusPos = getCameraFocusPos();
 
+  const [facingDir, setFacingDir] = useState({ dx: 0, dy: -1 }); // Default facing North
+
+  const keysPressedRef = useRef(new Set());
+
   // Handle Player Movement & Shortcuts
   const handleKeyDown = useCallback(
     (e) => {
+      if (e.repeat) return; // Completely bypass OS keyboard repeat delay
+      
       if (e.key === 'Escape' || e.key === 'p' || e.key === 'P') {
-        if (!isCompleted && !isChallengeFailed && !isChallengeCompleted && introPhase === 'ready') {
+        if (!isCompleted && !isChallengeFailed && !isChallengeCompleted && introPhase === 'ready' && !pendingMessage) {
           e.preventDefault();
           setIsPaused((prev) => !prev);
           return;
         }
       }
 
-      if (isPaused || isCompleted || isChallengeFailed || isChallengeCompleted || introPhase !== 'ready') return;
+      if (isPaused || isCompleted || isChallengeFailed || isChallengeCompleted || isLevelFailed || introPhase !== 'ready') return;
 
-      let direction = null;
-      let dx = 0;
-      let dy = 0;
+      if (!e.isSimulated) {
+        keysPressedRef.current.add(e.key);
+      }
+
+      const now = Date.now();
+      if (now - lastMoveTimeRef.current < 120) return;
+
+      let inputAction = null;
 
       if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') {
-        direction = 'UP';
-        dy = -1;
+        inputAction = 'FORWARD';
       } else if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') {
-        direction = 'DOWN';
-        dy = 1;
+        inputAction = 'BACKWARD';
       } else if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
-        direction = 'LEFT';
-        dx = -1;
+        inputAction = 'LEFT';
       } else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
-        direction = 'RIGHT';
-        dx = 1;
+        inputAction = 'RIGHT';
+      } else if (e.key === 'e' || e.key === 'E') {
+        if (selectedLevelId === 2 && !isMistakeAnimating) {
+          const success = smartMazeEngine.interact();
+          if (success) {
+            if (smartMazeEngine.isMistakeStateActive()) {
+              setIsMistakeAnimating(true);
+              setTimeout(() => {
+                smartMazeEngine.resetSanctuaryAttempt();
+                setPlayerPos({ x: smartMazeEngine.getPlayerX(), y: smartMazeEngine.getPlayerY() });
+                setSanctuaryState(smartMazeEngine.getSanctuaryState());
+                const remaining = smartMazeEngine.getSanctuaryAttempts();
+                setSanctuaryAttempts(remaining);
+                setSwitches(smartMazeEngine.getSwitches());
+                setGates(smartMazeEngine.getGates());
+                setIsMistakeAnimating(false);
+                if (remaining <= 0) {
+                  setIsLevelFailed(true);
+                }
+              }, 2000);
+            } else {
+              setSanctuaryState(smartMazeEngine.getSanctuaryState());
+              setSwitches(smartMazeEngine.getSwitches());
+              setGates(smartMazeEngine.getGates());
+              setBannerText(
+                <div style={{ fontSize: '1rem', letterSpacing: '0.15em', color: 'var(--color-warm-sand)' }}>
+                  ✦ MECHANISM ACTIVATED
+                </div>
+              );
+              setTimeout(() => setBannerText(''), 2500);
+            }
+          }
+        }
+        return;
       } else {
         return;
       }
@@ -234,9 +381,39 @@ export default function GameplayScreen() {
       e.preventDefault();
       setActiveKey(e.key);
 
+      let dx = 0;
+      let dy = 0;
+      let direction = null;
+
+      if (cameraMode === 'CINEMATIC') {
+        // Map relative to current facing direction
+        if (inputAction === 'FORWARD') { dx = facingDir.dx; dy = facingDir.dy; }
+        else if (inputAction === 'BACKWARD') { dx = -facingDir.dx; dy = -facingDir.dy; }
+        else if (inputAction === 'LEFT') { dx = facingDir.dy; dy = -facingDir.dx; }
+        else if (inputAction === 'RIGHT') { dx = -facingDir.dy; dy = facingDir.dx; }
+      } else {
+        // Global WASD mapping
+        if (inputAction === 'FORWARD') { dx = 0; dy = -1; }
+        else if (inputAction === 'BACKWARD') { dx = 0; dy = 1; }
+        else if (inputAction === 'LEFT') { dx = -1; dy = 0; }
+        else if (inputAction === 'RIGHT') { dx = 1; dy = 0; }
+      }
+
+      // Disallow diagonal or zero movement mapping
+      if (Math.abs(dx) === Math.abs(dy)) return;
+
+      if (dx === 0 && dy === -1) direction = 'UP';
+      else if (dx === 0 && dy === 1) direction = 'DOWN';
+      else if (dx === -1 && dy === 0) direction = 'LEFT';
+      else if (dx === 1 && dy === 0) direction = 'RIGHT';
+
+      if (!direction) return;
+
       const moveSuccess = smartMazeEngine.movePlayer(direction);
 
       if (moveSuccess) {
+        lastMoveTimeRef.current = now;
+
         const newX = smartMazeEngine.getPlayerX();
         const newY = smartMazeEngine.getPlayerY();
         const newMoves = smartMazeEngine.getMoveCount();
@@ -246,29 +423,92 @@ export default function GameplayScreen() {
         const newPlates = smartMazeEngine.getPressurePlates();
         const newMovingWalls = smartMazeEngine.getMovingWalls();
         const won = smartMazeEngine.isWon();
+        
+        if (isChallengeMode && challengeType === 3) {
+          const vis = smartMazeEngine.getVisibility(mazeData.width, mazeData.height);
+          setVisibleSet(vis.visibleSet);
+          setDiscoveredSet(vis.discoveredSet);
+        }
 
         const justActivated = newSwitches.some((sw, i) => sw.isActive && !switches[i]?.isActive);
         if (justActivated) {
-          setBannerText('✦ ANCIENT MECHANISM ACTIVATED — GATE UNSEALED');
+          setBannerText(
+            <div style={{ fontSize: '1rem', letterSpacing: '0.15em', color: 'var(--color-warm-sand)' }}>
+              ✦ MECHANISM ACTIVATED
+            </div>
+          );
           setTimeout(() => setBannerText(''), 2500);
         }
 
         setPlayerPos({ x: newX, y: newY });
         setMoves(newMoves);
         setMovesRemaining(newRemaining);
-        setSwitches(newSwitches);
-        setGates(newGates);
-        setPressurePlates(newPlates);
-        setMovingWalls(newMovingWalls);
-        setStateChanges(smartMazeEngine.getStateChanges());
-        setTemporaryPaths(smartMazeEngine.getTemporaryPaths());
-        setHiddenPaths(smartMazeEngine.getHiddenPaths());
-        setDecoys(smartMazeEngine.getDecoys());
-        setSequenceLocks(smartMazeEngine.getSequenceLocks());
-        setMoveDir({ dx, dy });
-        setIsMoving(true);
+        
+        setSwitches(prev => JSON.stringify(prev) === JSON.stringify(newSwitches) ? prev : newSwitches);
+        setGates(prev => JSON.stringify(prev) === JSON.stringify(newGates) ? prev : newGates);
+        setPressurePlates(prev => JSON.stringify(prev) === JSON.stringify(newPlates) ? prev : newPlates);
+        setMovingWalls(prev => JSON.stringify(prev) === JSON.stringify(newMovingWalls) ? prev : newMovingWalls);
+        
+        const newStateChanges = smartMazeEngine.getStateChanges();
+        setStateChanges(prev => JSON.stringify(prev) === JSON.stringify(newStateChanges) ? prev : newStateChanges);
+        
+        const newTempPaths = smartMazeEngine.getTemporaryPaths();
+        setTemporaryPaths(prev => JSON.stringify(prev) === JSON.stringify(newTempPaths) ? prev : newTempPaths);
+        
+        const newHiddenPaths = smartMazeEngine.getHiddenPaths();
+        setHiddenPaths(prev => JSON.stringify(prev) === JSON.stringify(newHiddenPaths) ? prev : newHiddenPaths);
+        
+        const newDecoys = smartMazeEngine.getDecoys();
+        setDecoys(prev => JSON.stringify(prev) === JSON.stringify(newDecoys) ? prev : newDecoys);
+        
+        const newSeqLocks = smartMazeEngine.getSequenceLocks();
+        setSequenceLocks(prev => JSON.stringify(prev) === JSON.stringify(newSeqLocks) ? prev : newSeqLocks);
 
-        setTimeout(() => setIsMoving(false), 180);
+        const newRouteSegs = smartMazeEngine.getRouteSegments();
+        setRouteSegments(prev => JSON.stringify(prev) === JSON.stringify(newRouteSegs) ? prev : newRouteSegs);
+
+        const currentPhase = smartMazeEngine.getChallengePhase();
+        if (currentPhase !== challengePhase) {
+          if (currentPhase === 2 && challengePhase === 1) {
+            setChallengePhase(1.5);
+            setMazeData(prev => ({ ...prev, goal: null }));
+            setTimeout(() => {
+              setChallengePhase(2);
+              setMazeData(smartMazeEngine.getLoadedMazeData());
+            }, 2000);
+          } else {
+            setChallengePhase(currentPhase);
+            setMazeData(smartMazeEngine.getLoadedMazeData());
+          }
+        }
+
+        setMoveDir({ dx, dy });
+        setFacingDir({ dx, dy });
+        
+        if (!isMoving) setIsMoving(true);
+        if (isMovingTimeoutRef.current) clearTimeout(isMovingTimeoutRef.current);
+        isMovingTimeoutRef.current = setTimeout(() => setIsMoving(false), 200);
+
+        const newObj = smartMazeEngine.getObjective();
+        setObjective((prev) => {
+          if (!prev || !newObj) return newObj;
+          if (prev.mainTitle !== newObj.mainTitle || prev.steps.length !== newObj.steps.length) return newObj;
+          for (let i = 0; i < prev.steps.length; i++) {
+            if (prev.steps[i].isCompleted !== newObj.steps[i].isCompleted || prev.steps[i].isDiscovered !== newObj.steps[i].isDiscovered) return newObj;
+          }
+          return prev;
+        });
+
+        if (smartMazeEngine.isLevelFailed()) {
+          setIsLevelFailed(true);
+        }
+
+        if (smartMazeEngine.hasPendingMessage()) {
+          const newMsg = smartMazeEngine.getPendingMessage();
+          setPendingMessage((prev) => (prev && prev.id === newMsg.id) ? prev : newMsg);
+        } else {
+          setPendingMessage(null);
+        }
 
         if (smartMazeEngine.isChallengeActive()) {
           const chFailed = smartMazeEngine.isChallengeFailed();
@@ -299,17 +539,34 @@ export default function GameplayScreen() {
         setBlockedBump({ dx: dx * 5, dy: dy * 5, key: Date.now() });
         setTimeout(() => setBlockedBump(null), 110);
 
-        if (isChallengeMode && smartMazeEngine.isChallengeFailed()) {
+        if (smartMazeEngine.isLevelFailed()) {
+          setIsLevelFailed(true);
+        } else if (isChallengeMode && smartMazeEngine.isChallengeFailed()) {
           setIsChallengeFailed(true);
         }
       }
     },
-    [isPaused, isCompleted, isChallengeFailed, isChallengeCompleted, introPhase, switches, isChallengeMode, selectedLevelId, levelElapsedTime, challengeType, challengeElapsedTime, recordLevelCompletion, recordChallengeCompletion]
+    [isPaused, isCompleted, isChallengeFailed, isChallengeCompleted, isLevelFailed, introPhase, pendingMessage, switches, isChallengeMode, selectedLevelId, levelElapsedTime, challengeType, challengeElapsedTime, recordLevelCompletion, recordChallengeCompletion]
   );
 
-  const handleKeyUp = useCallback(() => {
-    setActiveKey(null);
+  const handleKeyUp = useCallback((e) => {
+    keysPressedRef.current.delete(e.key);
+    if (keysPressedRef.current.size === 0) {
+      setActiveKey(null);
+    }
   }, []);
+
+  // Custom Game Loop for Continuous Smooth Movement
+  useEffect(() => {
+    const intervalId = setInterval(() => {
+      const keys = Array.from(keysPressedRef.current);
+      if (keys.length > 0) {
+        const key = keys[keys.length - 1]; // Use most recently pressed key
+        handleKeyDown({ key, preventDefault: () => {}, isSimulated: true });
+      }
+    }, 130); // 130ms continuous interval
+    return () => clearInterval(intervalId);
+  }, [handleKeyDown]);
 
   useEffect(() => {
     window.addEventListener('keydown', handleKeyDown);
@@ -336,10 +593,18 @@ export default function GameplayScreen() {
       setHiddenPaths(smartMazeEngine.getHiddenPaths());
         setDecoys(smartMazeEngine.getDecoys());
       setSequenceLocks(smartMazeEngine.getSequenceLocks());
+      setCommitmentZones(smartMazeEngine.getCommitmentZones());
+      setRouteSegments(smartMazeEngine.getRouteSegments());
       setIsCompleted(false);
+      setIsLevelFailed(false);
       setIsPaused(false);
       setLevelElapsedTime(0);
       setCompletionRecord(null);
+      setSanctuaryState(smartMazeEngine.getSanctuaryState());
+      setSanctuaryAttempts(smartMazeEngine.getSanctuaryAttempts());
+
+      setObjective(smartMazeEngine.getObjective());
+      setPendingMessage(null);
     };
 
     if (selectedLevelId === 0) {
@@ -357,7 +622,15 @@ export default function GameplayScreen() {
       });
     } else {
       const levelToLoad = selectedLevelId || 1;
-      smartMazeEngine.initializeLevel(levelToLoad).then(syncState);
+      smartMazeEngine.initializeLevel(levelToLoad).then(() => {
+        syncState();
+        console.log('LEVEL ' + levelToLoad + ' LOADED');
+        if (levelToLoad === 4) {
+            console.log('MAP = CIRCLE_RING');
+            console.log('CHALLENGE = ONE_DIRECTION');
+            console.log('COMMITMENT_ZONES = ' + smartMazeEngine.getCommitmentZoneCount());
+        }
+      });
     }
 
     setIntroPhase('start_focus');
@@ -372,13 +645,14 @@ export default function GameplayScreen() {
   const gateOpen = gates.some((g) => g.isOpen);
 
   // HUD Rule Text formatting
-  let hudRule = mazeData.rule;
+  let hudRule = objective ? objective.mainDescription : mazeData.rule;
   if (isChallengeMode) {
     if (challengeType === 1 || challengeType === 5) {
       const rem = Math.max(0, challengeTimeLimit - challengeElapsedTime).toFixed(1);
       hudRule = `TIME REMAINING: 00:${rem.padStart(4, '0')}`;
     } else if (challengeType === 2) {
-      hudRule = `MOVES: ${moves} / TARGET ${challengeMoveLimit}`;
+      const rem = Math.max(0, challengeMoveLimit - moves);
+      hudRule = `MOVES: ${moves} (REMAINING: ${rem})`;
     } else if (challengeType === 6) {
       hudRule = 'RULE: UNKNOWN — OBSERVE & DISCOVER';
     }
@@ -402,6 +676,9 @@ export default function GameplayScreen() {
           hiddenPaths={hiddenPaths}
           decoys={decoys}
           sequenceLocks={sequenceLocks}
+          commitmentZones={commitmentZones}
+          routeSegments={routeSegments}
+          mirrorZones={mirrorZones}
           playerPos={playerPos}
           isMoving={isMoving}
           blockedBump={blockedBump}
@@ -409,20 +686,37 @@ export default function GameplayScreen() {
           gateOpen={gateOpen}
           isFallingWalls={introPhase === 'falling_walls'}
           isBlind={isChallengeMode && challengeType === 3}
+          visibleSet={visibleSet}
           focusPos={focusPos}
           moveDir={moveDir}
           gridWidth={mazeData.width}
           gridHeight={mazeData.height}
+          gridBounds={mazeData.bounds}
+          cameraMode={cameraMode}
         />
       </div>
 
       {/* OVERLAY UI CONTENT */}
       <div className="smartmaze-gameplay-ui-overlay" style={{ position: 'relative', zIndex: 10, width: '100%', height: '100%', display: 'flex', flexDirection: 'column', pointerEvents: 'none' }}>
         
+        {/* BLIND MAZE VIGNETTE */}
+        {isChallengeMode && challengeType === 3 && (
+          <div style={{
+            position: 'absolute',
+            inset: 0,
+            zIndex: 1, // Below UI but above 3D world
+            background: 'radial-gradient(circle at 50% 50%, transparent 10%, rgba(0, 0, 0, 0.95) 40%, #000 100%)',
+            pointerEvents: 'none'
+          }} />
+        )}
+        
         {/* 1. Top Architectural HUD */}
-        <div style={{ pointerEvents: 'auto' }}>
+        <div 
+          className={`smartmaze-hud-container ${!hudVisible ? 'smartmaze-hud-hidden-top' : ''}`}
+          style={{ pointerEvents: hudVisible ? 'auto' : 'none', zIndex: 10, position: 'relative' }}
+        >
           <HUD
-            levelName={isChallengeMode ? `CHALLENGE 0${challengeType}` : mazeData.name}
+            levelName={(isChallengeMode && selectedLevelId === 0) ? `CHALLENGE 0${challengeType}` : mazeData.name}
             rule={hudRule}
             moves={moves}
             isCompleted={isCompleted || isChallengeCompleted}
@@ -431,52 +725,112 @@ export default function GameplayScreen() {
             challengeType={challengeType}
             challengeTimeRemaining={Math.max(0, challengeTimeLimit - challengeElapsedTime)}
             challengeMoveLimit={challengeMoveLimit}
+            cameraMode={cameraMode}
+            activeMirrorZoneType={activeMirrorZoneType}
+            onSelectCameraMode={(mode) => setCameraMode(mode)}
             onReturn={returnToLevelSelect}
             onPause={() => setIsPaused(true)}
           />
         </div>
 
         {/* 2. Main Gameplay Composition Container */}
-        <div className="smartmaze-gameplay-stage" style={{ flex: 1, pointerEvents: 'none' }}>
-          
-          {/* Left Secondary Panel: Legend */}
-          <aside className="smartmaze-stage-left" style={{ pointerEvents: 'auto' }}>
-            <LegendPanel engineMode={engineMode} />
-          </aside>
-
+        <div className="smartmaze-gameplay-stage" style={{ flex: 1, pointerEvents: 'none', position: 'relative' }}>
           {/* Center Space for Banner and Quote */}
-          <main className="smartmaze-stage-center smartmaze-stage-center--transparent" style={{ pointerEvents: 'none' }}>
+          <main className="smartmaze-stage-center smartmaze-stage-center--transparent" style={{ pointerEvents: 'none', width: '100%', display: 'flex', justifyContent: 'center' }}>
             {bannerText && (
               <div className="smartmaze-cinematic-banner-overlay">
-                <span className="smartmaze-cinematic-banner-text font-mono">{bannerText}</span>
+                <div className="smartmaze-cinematic-banner-text">{bannerText}</div>
               </div>
             )}
-            <div className="smartmaze-stage-bottom-quote">
-              <span>“NOT ALL WHO WANDER ARE LOST.”</span>
-            </div>
           </main>
 
-          {/* Right Secondary Panels: Info, Minimap, Controls */}
-          <aside className="smartmaze-stage-right" style={{ pointerEvents: 'auto' }}>
-            <div className="smartmaze-premium-panel">
-              <div className="smartmaze-premium-header">{mazeData.name}</div>
-              <div className="smartmaze-info-body" style={{ fontStyle: 'italic', fontSize: '0.8rem', color: 'var(--color-muted-sage)' }}>"Ancient paths. Forgotten truths. A journey begins."</div>
-            </div>
-            
-            {!(isChallengeMode && challengeType === 4) && (
+          {/* Right Floating Minimap */}
+          {!(isChallengeMode && challengeType === 4) && (
+            <div style={{ 
+              position: 'absolute', 
+              top: '20px', 
+              right: '30px', 
+              zIndex: 50, 
+              pointerEvents: hudVisible ? 'auto' : 'none', 
+              opacity: hudVisible ? 1 : 0, 
+              transition: 'opacity 0.4s ease' 
+            }}>
               <Minimap
                 grid={mazeData.grid}
                 playerPos={playerPos}
                 goalPos={mazeData.goal}
                 switchActive={switchActive}
                 gateOpen={gateOpen}
+                isBlind={isChallengeMode && challengeType === 3}
+                discoveredSet={discoveredSet}
+                commitmentZones={commitmentZones}
+                routeSegments={routeSegments}
               />
-            )}
-            
-            <ControlsPanel activeKey={activeKey} />
-          </aside>
+            </div>
+          )}
+        </div>
+
+        {/* Cinematic Bottom-Left Controls Hint */}
+        <div 
+          className={`smartmaze-bottom-left-controls ${!hudVisible ? 'smartmaze-hud-hidden-bottom' : ''}`}
+          style={{ pointerEvents: hudVisible ? 'auto' : 'none' }}
+        >
+          <div><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> &nbsp;MOVE</div>
+          <div className="smartmaze-bottom-left-controls-separator" />
+          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+            <span style={{ fontSize: '1.2rem', opacity: 0.8 }}>🖱</span> HOLD + DRAG &nbsp;LOOK
+          </div>
         </div>
       </div>
+
+      {/* Sanctuary Mistake Overlay */}
+      {isMistakeAnimating && (
+        <div style={{
+          position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
+          backgroundColor: 'rgba(20, 0, 0, 0.85)',
+          zIndex: 1000,
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          animation: 'fadeInOut 2s ease forwards',
+          pointerEvents: 'none'
+        }}>
+          <h1 style={{ 
+            color: 'var(--color-obsidian)',
+            letterSpacing: '0.3em', 
+            fontSize: '3rem', 
+            textShadow: '0 0 10px rgba(255, 0, 0, 0.5), 0 0 20px rgba(255, 0, 0, 0.3)',
+            WebkitTextStroke: '1px var(--color-warm-sand)'
+          }}>
+            SANCTUARY REJECTS YOU
+          </h1>
+        </div>
+      )}
+      
+      {/* Interaction Prompt Overlay */}
+      {(() => {
+        if (selectedLevelId === 2 && !isMistakeAnimating && !isMoving && hudVisible && !isCompleted) {
+          const focusPos = getCameraFocusPos();
+          const near = switches.find(sw => Math.abs(sw.x - focusPos.x) <= 1 && Math.abs(sw.y - focusPos.y) <= 1);
+          if (near && !near.isActive) {
+            return (
+              <div style={{
+                position: 'absolute', bottom: '15vh', left: '50%', transform: 'translateX(-50%)',
+                zIndex: 100, pointerEvents: 'none',
+                backgroundColor: 'rgba(0,0,0,0.6)', padding: '10px 24px', borderRadius: '4px',
+                border: '1px solid var(--color-warm-sand)', color: 'var(--color-warm-sand)',
+                letterSpacing: '0.15em', fontSize: '1rem',
+                backdropFilter: 'blur(4px)',
+                animation: 'pulseOp 2s infinite'
+              }}>
+                <kbd style={{ 
+                  background: 'var(--color-warm-sand)', color: 'var(--color-obsidian)', 
+                  padding: '2px 8px', borderRadius: '2px', marginRight: '10px'
+                }}>E</kbd> INTERACT
+              </div>
+            );
+          }
+        }
+        return null;
+      })()}
 
       {/* 3. Challenge Completion Modal */}
       {isChallengeCompleted && (
@@ -502,6 +856,21 @@ export default function GameplayScreen() {
         />
       )}
 
+      {/* Narrative Message Modal */}
+      {pendingMessage && (
+        <NarrativeMessageModal
+          message={pendingMessage}
+          onDismiss={() => {
+            smartMazeEngine.dismissPendingMessage();
+            if (smartMazeEngine.hasPendingMessage()) {
+              setPendingMessage(smartMazeEngine.getPendingMessage());
+            } else {
+              setPendingMessage(null);
+            }
+          }}
+        />
+      )}
+
       {/* 5. Standard Level Victory End Card Overlay (Non-Challenge Mode) */}
       {isCompleted && !isChallengeMode && (
         <GoalCompletion
@@ -509,9 +878,11 @@ export default function GameplayScreen() {
           levelId={selectedLevelId}
           time={Math.max(1, Math.round(levelElapsedTime))}
           moves={moves}
-          grade={completionRecord?.result?.bestGrade || 'A'}
+          score={completionRecord?.score}
+          grade={completionRecord?.grade || 'A'}
           bestTime={completionRecord?.result?.bestTime}
           bestMoves={completionRecord?.result?.bestMoves}
+          bestScore={completionRecord?.result?.bestScore}
           isNewBestTime={completionRecord?.isNewBestTime}
           isNewBestMoves={completionRecord?.isNewBestMoves}
           isNewBestGrade={completionRecord?.isNewBestGrade}
@@ -526,7 +897,7 @@ export default function GameplayScreen() {
       {/* 6. Gameplay Pause Modal Container */}
       {isPaused && (
         <PauseModal
-          levelName={isChallengeMode ? `CHALLENGE 0${challengeType}` : mazeData.name}
+          levelName={(isChallengeMode && selectedLevelId === 0) ? `CHALLENGE 0${challengeType}` : mazeData.name}
           time={isChallengeMode ? challengeElapsedTime : levelElapsedTime}
           moves={moves}
           isChallengeMode={isChallengeMode}
@@ -541,6 +912,40 @@ export default function GameplayScreen() {
             returnToLevelSelect();
           }}
         />
+      )}
+
+      {/* 7. Level Failed Modal */}
+      {isLevelFailed && (
+        <div className="smartmaze-brief-backdrop" style={{ zIndex: 1100 }}>
+          <div className="smartmaze-brief-card" style={{ maxWidth: '440px', borderColor: 'rgba(239, 68, 68, 0.4)' }}>
+            <span className="smartmaze-challenge-number" style={{ color: '#EF4444' }}>
+              {selectedLevelId === 4 ? 'PATH LOST' : 'LEVEL FAILED'}
+            </span>
+            <h2 className="smartmaze-brief-title" style={{ color: '#FCA5A5', marginTop: '0.25rem' }}>
+              {selectedLevelId === 4 ? 'PATH LOST' : (selectedLevelId === 2 ? 'THE SANCTUARY REJECTS YOU' : 'NO ROUTE REMAINS')}
+            </h2>
+            <p className="smartmaze-challenge-desc" style={{ margin: '1rem 0 1.5rem 0' }}>
+              {selectedLevelId === 4 
+                ? 'No route to the destination remains.' 
+                : (selectedLevelId === 2 
+                    ? 'You have exhausted all attempts. The mechanisms have reset.' 
+                    : 'No valid path to the goal remains.')}
+            </p>
+            <div className="smartmaze-brief-actions" style={{ flexDirection: 'column', gap: '0.75rem' }}>
+              <button
+                type="button"
+                className="smartmaze-begin-btn"
+                style={{ background: 'linear-gradient(135deg, #EF4444 0%, #B91C1C 100%)', color: '#FFF' }}
+                onClick={handleResetLevel}
+              >
+                ↺ RESTART LEVEL
+              </button>
+              <button type="button" className="smartmaze-back-btn" style={{ width: '100%' }} onClick={returnToLevelSelect}>
+                RETURN TO MENU
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </ThemeEnvironment>
   );

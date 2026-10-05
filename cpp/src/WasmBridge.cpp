@@ -136,6 +136,70 @@ int isWon() {
 }
 
 EMSCRIPTEN_KEEPALIVE
+int getActiveMirrorZoneType() {
+    if (!g_engine) return 0;
+    return static_cast<int>(g_engine->getActiveMirrorZoneType());
+}
+
+EMSCRIPTEN_KEEPALIVE
+int getMirrorZoneTypeAt(int x, int y) {
+    if (!g_engine) return 0;
+    return static_cast<int>(g_engine->getMirrorZoneTypeAt(x, y));
+}
+
+EMSCRIPTEN_KEEPALIVE
+int getActiveMirrorZoneId() {
+    if (!g_engine) return 0;
+    return g_engine->getActiveMirrorZoneId();
+}
+
+EMSCRIPTEN_KEEPALIVE
+int getMirrorZoneCount() {
+    if (!g_engine) return 0;
+    return g_engine->getMirrorZoneCount();
+}
+
+EMSCRIPTEN_KEEPALIVE
+int getMirrorZoneType(int index) {
+    if (!g_engine) return 0;
+    const auto& zones = g_engine->getMirrorZones();
+    if (index < 0 || index >= static_cast<int>(zones.size())) return 0;
+    return static_cast<int>(zones[index].type);
+}
+
+EMSCRIPTEN_KEEPALIVE
+int getMirrorZoneMinX(int index) {
+    if (!g_engine) return 0;
+    const auto& zones = g_engine->getMirrorZones();
+    if (index < 0 || index >= static_cast<int>(zones.size())) return 0;
+    return zones[index].minX;
+}
+
+EMSCRIPTEN_KEEPALIVE
+int getMirrorZoneMinY(int index) {
+    if (!g_engine) return 0;
+    const auto& zones = g_engine->getMirrorZones();
+    if (index < 0 || index >= static_cast<int>(zones.size())) return 0;
+    return zones[index].minY;
+}
+
+EMSCRIPTEN_KEEPALIVE
+int getMirrorZoneMaxX(int index) {
+    if (!g_engine) return 0;
+    const auto& zones = g_engine->getMirrorZones();
+    if (index < 0 || index >= static_cast<int>(zones.size())) return 0;
+    return zones[index].maxX;
+}
+
+EMSCRIPTEN_KEEPALIVE
+int getMirrorZoneMaxY(int index) {
+    if (!g_engine) return 0;
+    const auto& zones = g_engine->getMirrorZones();
+    if (index < 0 || index >= static_cast<int>(zones.size())) return 0;
+    return zones[index].maxY;
+}
+
+EMSCRIPTEN_KEEPALIVE
 int getMazeWidth() {
     if (!g_engine) return 7;
     return g_engine->getMaze().getWidth();
@@ -162,19 +226,127 @@ int getMazeStartY() {
 EMSCRIPTEN_KEEPALIVE
 int getMazeGoalX() {
     if (!g_engine) return 5;
+    if (g_engine->isChallengeActive() && g_engine->getChallengeState().type == ChallengeType::ShiftingGoal && g_engine->getChallengeState().currentPhase == 2) {
+        return g_engine->getChallengeState().goal2X;
+    }
     return g_engine->getMaze().getGoalPosition().x;
 }
 
 EMSCRIPTEN_KEEPALIVE
 int getMazeGoalY() {
     if (!g_engine) return 5;
+    if (g_engine->isChallengeActive() && g_engine->getChallengeState().type == ChallengeType::ShiftingGoal && g_engine->getChallengeState().currentPhase == 2) {
+        return g_engine->getChallengeState().goal2Y;
+    }
     return g_engine->getMaze().getGoalPosition().y;
 }
 
 EMSCRIPTEN_KEEPALIVE
 int getMazeCell(int x, int y) {
     if (!g_engine) return 0;
-    return g_engine->getMaze().getCell(x, y) == '#' ? 1 : 0;
+    char c = g_engine->getMaze().getCell(x, y);
+    if (c == '~') return 2;
+    if (c == '#') return 1;
+    return 0;
+}
+
+EMSCRIPTEN_KEEPALIVE
+int getMazeCellVisible(int x, int y) {
+    if (!g_engine) return 1;
+    return g_engine->isCellVisible(x, y) ? 1 : 0;
+}
+
+EMSCRIPTEN_KEEPALIVE
+int getMazeCellDiscovered(int x, int y) {
+    if (!g_engine) return 1;
+    return g_engine->isCellDiscovered(x, y) ? 1 : 0;
+}
+
+// ============================================================================
+// Objective & Narrative Message WASM Exports
+// ============================================================================
+
+EMSCRIPTEN_KEEPALIVE
+const char* getObjectiveTitle() {
+    if (!g_engine) return "";
+    return g_engine->getObjective().mainTitle.c_str();
+}
+
+EMSCRIPTEN_KEEPALIVE
+const char* getObjectiveDescription() {
+    if (!g_engine) return "";
+    return g_engine->getObjective().mainDescription.c_str();
+}
+
+EMSCRIPTEN_KEEPALIVE
+int getObjectiveStepCount() {
+    if (!g_engine) return 0;
+    return static_cast<int>(g_engine->getObjective().steps.size());
+}
+
+EMSCRIPTEN_KEEPALIVE
+const char* getObjectiveStepText(int index) {
+    if (!g_engine) return "";
+    const auto& steps = g_engine->getObjective().steps;
+    if (index < 0 || index >= static_cast<int>(steps.size())) return "";
+    return steps[index].text.c_str();
+}
+
+EMSCRIPTEN_KEEPALIVE
+int getObjectiveStepCompleted(int index) {
+    if (!g_engine) return 0;
+    const auto& steps = g_engine->getObjective().steps;
+    if (index < 0 || index >= static_cast<int>(steps.size())) return 0;
+    return steps[index].isCompleted ? 1 : 0;
+}
+
+EMSCRIPTEN_KEEPALIVE
+int getObjectiveStepDiscovered(int index) {
+    if (!g_engine) return 0;
+    const auto& steps = g_engine->getObjective().steps;
+    if (index < 0 || index >= static_cast<int>(steps.size())) return 0;
+    return steps[index].isDiscovered ? 1 : 0;
+}
+
+EMSCRIPTEN_KEEPALIVE
+int hasPendingMessage() {
+    if (!g_engine) return 0;
+    return g_engine->hasPendingMessage() ? 1 : 0;
+}
+
+EMSCRIPTEN_KEEPALIVE
+int getPendingMessageId() {
+    if (!g_engine || !g_engine->hasPendingMessage()) return -1;
+    return g_engine->getPendingMessage().id;
+}
+
+EMSCRIPTEN_KEEPALIVE
+int getPendingMessageCategory() {
+    if (!g_engine || !g_engine->hasPendingMessage()) return 0;
+    return static_cast<int>(g_engine->getPendingMessage().category);
+}
+
+EMSCRIPTEN_KEEPALIVE
+const char* getPendingMessageTitle() {
+    if (!g_engine || !g_engine->hasPendingMessage()) return "";
+    return g_engine->getPendingMessage().title.c_str();
+}
+
+EMSCRIPTEN_KEEPALIVE
+const char* getPendingMessageText() {
+    if (!g_engine || !g_engine->hasPendingMessage()) return "";
+    return g_engine->getPendingMessage().text.c_str();
+}
+
+EMSCRIPTEN_KEEPALIVE
+const char* getPendingMessageButtonText() {
+    if (!g_engine || !g_engine->hasPendingMessage()) return "";
+    return g_engine->getPendingMessage().buttonText.c_str();
+}
+
+EMSCRIPTEN_KEEPALIVE
+void dismissPendingMessage() {
+    if (g_engine) g_engine->dismissPendingMessage();
 }
 
 // ============================================================================
@@ -537,6 +709,126 @@ int getHiddenPathState(int index) {
     return list[index].isRevealed ? 1 : 0;
 }
 
+// ============================================================================
+// Commitment Zones WASM Exports
+// ============================================================================
+
+EMSCRIPTEN_KEEPALIVE
+int getCommitmentZoneCount() {
+    if (!g_engine) return 0;
+    return static_cast<int>(g_engine->getCommitmentZones().size());
+}
+
+EMSCRIPTEN_KEEPALIVE
+int getCommitmentZoneTriggerX(int index) {
+    if (!g_engine) return -1;
+    const auto& list = g_engine->getCommitmentZones();
+    if (index < 0 || index >= static_cast<int>(list.size())) return -1;
+    return list[index].triggerPosition.x;
+}
+
+EMSCRIPTEN_KEEPALIVE
+int getCommitmentZoneTriggerY(int index) {
+    if (!g_engine) return -1;
+    const auto& list = g_engine->getCommitmentZones();
+    if (index < 0 || index >= static_cast<int>(list.size())) return -1;
+    return list[index].triggerPosition.y;
+}
+
+EMSCRIPTEN_KEEPALIVE
+int getCommitmentZoneCellCount(int index) {
+    if (!g_engine) return 0;
+    const auto& list = g_engine->getCommitmentZones();
+    if (index < 0 || index >= static_cast<int>(list.size())) return 0;
+    return static_cast<int>(list[index].affectedCells.size());
+}
+
+EMSCRIPTEN_KEEPALIVE
+int getCommitmentZoneCellX(int index, int cellIndex) {
+    if (!g_engine) return -1;
+    const auto& list = g_engine->getCommitmentZones();
+    if (index < 0 || index >= static_cast<int>(list.size())) return -1;
+    if (cellIndex < 0 || cellIndex >= static_cast<int>(list[index].affectedCells.size())) return -1;
+    return list[index].affectedCells[cellIndex].x;
+}
+
+EMSCRIPTEN_KEEPALIVE
+int getCommitmentZoneCellY(int index, int cellIndex) {
+    if (!g_engine) return -1;
+    const auto& list = g_engine->getCommitmentZones();
+    if (index < 0 || index >= static_cast<int>(list.size())) return -1;
+    if (cellIndex < 0 || cellIndex >= static_cast<int>(list[index].affectedCells.size())) return -1;
+    return list[index].affectedCells[cellIndex].y;
+}
+
+EMSCRIPTEN_KEEPALIVE
+int getCommitmentZoneState(int index) {
+    if (!g_engine) return 0;
+    const auto& list = g_engine->getCommitmentZones();
+    if (index < 0 || index >= static_cast<int>(list.size())) return 0;
+    return list[index].state;
+}
+
+// ============================================================================
+// Level 4 Route Segments WASM Exports (dynamic player-route-based collapse)
+// ============================================================================
+
+EMSCRIPTEN_KEEPALIVE
+int getRouteSegmentCount() {
+    if (!g_engine) return 0;
+    return static_cast<int>(g_engine->getRouteSegments().size());
+}
+
+EMSCRIPTEN_KEEPALIVE
+int getRouteSegmentId(int index) {
+    if (!g_engine) return -1;
+    const auto& segs = g_engine->getRouteSegments();
+    if (index < 0 || index >= static_cast<int>(segs.size())) return -1;
+    return segs[index].id;
+}
+
+EMSCRIPTEN_KEEPALIVE
+int getRouteSegmentState(int index) {
+    if (!g_engine) return 0;
+    const auto& segs = g_engine->getRouteSegments();
+    if (index < 0 || index >= static_cast<int>(segs.size())) return 0;
+    return segs[index].state;
+}
+
+EMSCRIPTEN_KEEPALIVE
+int getRouteSegmentCellCount(int index) {
+    if (!g_engine) return 0;
+    const auto& segs = g_engine->getRouteSegments();
+    if (index < 0 || index >= static_cast<int>(segs.size())) return 0;
+    return static_cast<int>(segs[index].cells.size());
+}
+
+EMSCRIPTEN_KEEPALIVE
+int getRouteSegmentCellX(int index, int cellIndex) {
+    if (!g_engine) return -1;
+    const auto& segs = g_engine->getRouteSegments();
+    if (index < 0 || index >= static_cast<int>(segs.size())) return -1;
+    const auto& cells = segs[index].cells;
+    if (cellIndex < 0 || cellIndex >= static_cast<int>(cells.size())) return -1;
+    return cells[cellIndex].x;
+}
+
+EMSCRIPTEN_KEEPALIVE
+int getRouteSegmentCellY(int index, int cellIndex) {
+    if (!g_engine) return -1;
+    const auto& segs = g_engine->getRouteSegments();
+    if (index < 0 || index >= static_cast<int>(segs.size())) return -1;
+    const auto& cells = segs[index].cells;
+    if (cellIndex < 0 || cellIndex >= static_cast<int>(cells.size())) return -1;
+    return cells[cellIndex].y;
+}
+
+EMSCRIPTEN_KEEPALIVE
+int isLevelFailed() {
+    if (!g_engine) return 0;
+    return g_engine->isLevelFailed() ? 1 : 0;
+}
+
 // 4. Sequence Locks
 EMSCRIPTEN_KEEPALIVE
 int getSequenceLockCount() {
@@ -693,6 +985,12 @@ int getChallengeRank(char* outBuffer, int maxLen) {
     return copyLen;
 }
 
+EMSCRIPTEN_KEEPALIVE
+int getChallengePhase() {
+    if (!g_engine) return 1;
+    return g_engine->getChallengeState().currentPhase;
+}
+
 // ============================================================================
 // Milestone 8 — Create Maze & Custom Level WASM API Functions
 // ============================================================================
@@ -767,6 +1065,41 @@ int getCustomMazeSolutionMoves(const char* asciiData) {
     testDef.mazeData = std::string(asciiData);
     ValidationResult res = PuzzleValidator::validateCustomMaze(testDef);
     return res.shortestPathMoves;
+}
+
+// ============================================================================
+// LEVEL 2 (THE SUNKEN SANCTUARY) API
+// ============================================================================
+
+EMSCRIPTEN_KEEPALIVE
+int interact() {
+    if (!g_engine) return 0;
+    return g_engine->interact() ? 1 : 0;
+}
+
+EMSCRIPTEN_KEEPALIVE
+int getSanctuaryState() {
+    if (!g_engine) return 0;
+    return static_cast<int>(g_engine->getSanctuaryState());
+}
+
+EMSCRIPTEN_KEEPALIVE
+int getSanctuaryAttempts() {
+    if (!g_engine) return 0;
+    return g_engine->getSanctuaryAttempts();
+}
+
+EMSCRIPTEN_KEEPALIVE
+int isMistakeStateActive() {
+    if (!g_engine) return 0;
+    return g_engine->isMistakeStateActive() ? 1 : 0;
+}
+
+EMSCRIPTEN_KEEPALIVE
+void resetSanctuaryAttempt() {
+    if (g_engine) {
+        g_engine->resetSanctuaryAttempt();
+    }
 }
 
 }

@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html>
+<head>
+<style>
+.smartmaze-minimap-grid {
+  display: grid;
+  width: 140px;
+  height: 140px;
+  background: #0d120f;
+  border: 1px solid rgba(216, 205, 184, 0.15);
+  border-radius: 6px;
+  padding: 4px;
+  gap: 1px;
+}
+.smartmaze-mini-wall {
+  background: rgba(216, 205, 184, 0.6);
+  border-radius: 1px;
+}
+.smartmaze-mini-path {
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: 1px;
+}
+</style>
+</head>
+<body>
+<script>
+  const grid = document.createElement('div');
+  grid.className = 'smartmaze-minimap-grid';
+  grid.style.gridTemplateColumns = 'repeat(17, 1fr)';
+  grid.style.gridTemplateRows = 'repeat(17, 1fr)';
+  
+  for(let i=0; i<17*17; i++) {
+    const cell = document.createElement('div');
+    cell.className = Math.random() > 0.5 ? 'smartmaze-mini-wall' : 'smartmaze-mini-path';
+    grid.appendChild(cell);
+  }
+  document.body.appendChild(grid);
+</script>
+</body>
+</html>

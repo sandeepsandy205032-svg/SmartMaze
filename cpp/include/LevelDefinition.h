@@ -19,14 +19,63 @@ enum class PuzzleType {
     Decoy,
     Memory,
     Constraint,
-    Mastery
+    Mastery,
+    Commitment
+};
+
+/**
+ * MessageCategory — Classification for contextual narrative & gameplay messages
+ */
+enum class MessageCategory {
+    OBJECTIVE = 0,
+    DISCOVERY = 1,
+    INTERACTION = 2,
+    OBSTACLE = 3,
+    FAILURE = 4,
+    LEARNING = 5,
+    WORLD_CHANGE = 6,
+    NEW_OBJECTIVE = 7,
+    COMPLETION = 8
+};
+
+/**
+ * ContextualMessageDefinition — Narrative / Guidance Message Trigger
+ */
+struct ContextualMessageDefinition {
+    int id;
+    MessageCategory category;
+    std::string title;
+    std::string text;
+    std::string buttonText;
+    int triggerX = -1;
+    int triggerY = -1;
+    std::string triggerType; // "ENTER", "PROXIMITY", "INTERACT", "FAILURE", "WORLD_CHANGE", "DISCOVERY"
+};
+
+/**
+ * ObjectiveStep — Step progression item within a level objective
+ */
+struct ObjectiveStep {
+    int id;
+    std::string text;
+    bool isCompleted = false;
+    bool isDiscovered = false;
+};
+
+/**
+ * ObjectiveDefinition — Main Level Objective Model
+ */
+struct ObjectiveDefinition {
+    std::string mainTitle;
+    std::string mainDescription;
+    std::vector<ObjectiveStep> steps;
 };
 
 /**
  * LevelDefinition — Static Level Configuration Model
  * 
- * Stores fixed level metadata, ASCII maze data, and static puzzle object definitions.
- * Does NOT contain global theme preferences or runtime player progress.
+ * Stores fixed level metadata, ASCII maze data, static puzzle object definitions,
+ * and authoritative objective & contextual message definitions.
  */
 struct LevelDefinition {
     int id;                                       // Level ID (1 - 20)
@@ -44,7 +93,12 @@ struct LevelDefinition {
     std::vector<TemporaryPathDefinition> temporaryPaths; // Timed/step-limited paths
     std::vector<HiddenPathDefinition> hiddenPaths; // Secret revealed paths
     std::vector<DecoyDefinition> decoyGoals;      // False/decoy exits
+    std::vector<CommitmentZoneDefinition> commitmentZones; // Irreversible route closures
+    std::vector<MirrorZoneDefinition> mirrorZones; // Level 5 deterministic mirror zones
     int moveLimit = 0;                            // Optional step limit (0 = unlimited)
+    int defaultChallengeId = 0;                   // Default challenge for this level (0 = none)
+    ObjectiveDefinition objective;                // Authoritative level objective
+    std::vector<ContextualMessageDefinition> messages; // Narrative / contextual messages
 };
 
 /**
@@ -57,7 +111,8 @@ enum class ChallengeType {
     BlindMaze = 3,
     NoMap = 4,
     PerfectRun = 5,
-    UnknownRule = 6
+    UnknownRule = 6,
+    ShiftingGoal = 7
 };
 
 /**
@@ -86,9 +141,13 @@ struct ChallengeState {
     int moveLimit = 0;
     int movesTaken = 0;
     int invalidMoveAttempts = 0;
+    int lastMoveDir = -1;
     bool isFailed = false;
     bool isCompleted = false;
     std::string rank = "";
+    int currentPhase = 1;
+    int goal2X = -1;
+    int goal2Y = -1;
 };
 
 /**

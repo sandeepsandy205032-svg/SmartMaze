@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html><body>
+<script type="module">
+import { getLoadedMazeData, initializeLevel } from './src/wasm/smartMazeEngine.js';
+console.log("WAITING FOR WASM...");
+setTimeout(async () => {
+  await initializeLevel(4);
+  const data = getLoadedMazeData();
+  document.body.innerHTML = "<pre>" + JSON.stringify(data, null, 2) + "</pre>";
+  console.log(data);
+}, 2000);
+</script>
+</body></html>

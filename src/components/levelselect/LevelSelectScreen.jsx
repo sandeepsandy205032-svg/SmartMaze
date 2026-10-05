@@ -417,6 +417,9 @@ export default function LevelSelectScreen() {
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem', fontSize: '0.8rem' }} className="font-mono">
                     <div>BEST TIME: <strong>{formatTime(selectedLevelDetails.bestTime)}</strong></div>
                     <div>BEST MOVES: <strong>{selectedLevelDetails.bestMoves} steps</strong></div>
+                    {selectedLevelDetails.bestScore !== null && selectedLevelDetails.bestScore !== undefined && (
+                      <div style={{ gridColumn: 'span 2' }}>PERFORMANCE: <strong>{selectedLevelDetails.bestScore}</strong></div>
+                    )}
                   </div>
                 </div>
               )}

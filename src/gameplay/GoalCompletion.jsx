@@ -13,9 +13,11 @@ export default function GoalCompletion({
   levelId = 1,
   time = 42,
   moves = 22,
+  score = 100,
   grade = 'A',
   bestTime = null,
   bestMoves = null,
+  bestScore = null,
   isNewBestTime = false,
   isNewBestMoves = false,
   isNewBestGrade = false,
@@ -96,6 +98,17 @@ export default function GoalCompletion({
               <span className="smartmaze-comp-stat-val">{moves}</span>
               {bestMoves && !isCustom && (
                 <span style={{ fontSize: '0.65rem', color: '#a3b19b' }} className="font-mono">BEST: {bestMoves} steps</span>
+              )}
+            </div>
+          </div>
+
+          <div className="smartmaze-comp-stat-card">
+            <span className="smartmaze-comp-stat-icon">⚡</span>
+            <div className="smartmaze-comp-stat-info">
+              <span className="smartmaze-comp-stat-label font-mono">PERFORMANCE</span>
+              <span className="smartmaze-comp-stat-val">{score !== undefined ? score : '--'}</span>
+              {bestScore && !isCustom && (
+                <span style={{ fontSize: '0.65rem', color: '#a3b19b' }} className="font-mono">BEST: {bestScore}</span>
               )}
             </div>
           </div>
