@@ -10,8 +10,8 @@ import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { gridToWorld } from './coordinateSystem';
 
-const LERP_SPEED = 3.5;
-const ROTATION_LERP_SPEED = 4.0;
+const LERP_SPEED = 5.5;
+const ROTATION_LERP_SPEED = 6.0;
 
 /**
  * @param {Object} options

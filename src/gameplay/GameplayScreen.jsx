@@ -20,15 +20,16 @@ export default function GameplayScreen() {
     setCurrentScreen,
     selectedLevelId,
     setJustCompletedLevelId,
+    gameplaySource,
     launchGameplay,
     recordLevelCompletion,
     recordChallengeCompletion,
   } = useApp();
 
   const returnToLevelSelect = () => {
-    if (selectedLevelId === 0) {
+    if (gameplaySource === 'custom' || selectedLevelId === 0) {
       setCurrentScreen('create');
-    } else if (smartMazeEngine.isChallengeActive()) {
+    } else if (gameplaySource === 'challenge') {
       setCurrentScreen('challenges');
     } else {
       setCurrentScreen('levelSelect');
@@ -104,6 +105,13 @@ export default function GameplayScreen() {
   const [isMistakeAnimating, setIsMistakeAnimating] = useState(false);
   const [isLevelFailed, setIsLevelFailed] = useState(false);
 
+  // Level 6 Treasure & Hunter State
+  const [hasTreasure, setHasTreasure] = useState(false);
+  const [treasurePos, setTreasurePos] = useState(null);
+  const [isTreasureStolen, setIsTreasureStolen] = useState(false);
+  const [isEscapePhase, setIsEscapePhase] = useState(false);
+  const [isCaughtByHunter, setIsCaughtByHunter] = useState(false);
+
   // Initialize Game Engine with selected level on mount & screen transition
   useEffect(() => {
     const syncState = () => {
@@ -135,6 +143,19 @@ export default function GameplayScreen() {
       setSanctuaryAttempts(smartMazeEngine.getSanctuaryAttempts());
       setIsLevelFailed(smartMazeEngine.isLevelFailed());
 
+      const ht = smartMazeEngine.hasTreasure();
+      setHasTreasure(ht);
+      if (ht) {
+        setTreasurePos(smartMazeEngine.getTreasurePos());
+        setIsTreasureStolen(smartMazeEngine.isTreasureStolen());
+        setIsEscapePhase(smartMazeEngine.isEscapePhase());
+      } else {
+        setTreasurePos(null);
+        setIsTreasureStolen(false);
+        setIsEscapePhase(false);
+      }
+      setIsCaughtByHunter(smartMazeEngine.isPlayerCaught());
+
       const vis = smartMazeEngine.getVisibility(activeData.width, activeData.height);
       setVisibleSet(vis.visibleSet);
       setDiscoveredSet(vis.discoveredSet);
@@ -162,8 +183,7 @@ export default function GameplayScreen() {
       }
     };
 
-    const isCh = smartMazeEngine.isChallengeActive();
-    if (!isCh && selectedLevelId !== 0) {
+    if (selectedLevelId !== 0) {
       smartMazeEngine.initializeLevel(selectedLevelId || 1).then(() => {
         syncState();
         syncChallengeState();
@@ -182,14 +202,14 @@ export default function GameplayScreen() {
 
   // Standard Gameplay Elapsed Timer Ticker (100ms)
   useEffect(() => {
-    if (isChallengeMode || isCompleted || isPaused || isLevelFailed || introPhase !== 'ready') return;
+    if ((isChallengeMode && selectedLevelId === 0) || isCompleted || isPaused || isLevelFailed || introPhase !== 'ready') return;
 
     const interval = setInterval(() => {
       setLevelElapsedTime((prev) => prev + 0.1);
     }, 100);
 
     return () => clearInterval(interval);
-  }, [isChallengeMode, isCompleted, isPaused, isLevelFailed, introPhase]);
+  }, [isChallengeMode, selectedLevelId, isCompleted, isPaused, isLevelFailed, introPhase]);
 
   // Challenge Timer Tick Loop (100ms interval)
   useEffect(() => {
@@ -372,6 +392,61 @@ export default function GameplayScreen() {
               setTimeout(() => setBannerText(''), 2500);
             }
           }
+        } else if (selectedLevelId === 6 || smartMazeEngine.hasTreasure()) {
+          const focusPos = getCameraFocusPos();
+          const tPos = smartMazeEngine.getTreasurePos();
+          if (tPos && !smartMazeEngine.isTreasureStolen()) {
+            const dist = Math.hypot(focusPos.x - tPos.x, focusPos.y - tPos.y);
+            if (dist <= 1.8) {
+              const success = smartMazeEngine.stealTreasure();
+              if (success) {
+                setIsTreasureStolen(true);
+                setIsEscapePhase(true);
+                setBannerText(
+                  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px' }}>
+                    <div style={{ fontSize: '1.25rem', letterSpacing: '0.2em', color: '#F59E0B', fontWeight: 'bold' }}>
+                      ✦ TREASURE STOLEN
+                    </div>
+                    <div style={{ fontSize: '0.85rem', color: '#FCA5A5', fontStyle: 'italic', letterSpacing: '0.1em' }}>
+                      THE GUARDIANS ARE ALERTED — ESCAPE TO THE EXIT!
+                    </div>
+                  </div>
+                );
+                setTimeout(() => setBannerText(''), 3500);
+                const newObj = smartMazeEngine.getObjective();
+                setObjective(newObj);
+              }
+            }
+          }
+        }
+        return;
+      } else if (e.key === 'q' || e.key === 'Q') {
+        if (smartMazeEngine.isDualWorldActive()) {
+          const success = smartMazeEngine.toggleWorld();
+          if (success) {
+            const activeWorld = smartMazeEngine.getActiveWorld();
+            const worldLabel = activeWorld === 0 ? 'WORLD A' : 'WORLD B';
+            setBannerText(
+              <div style={{ fontSize: '1rem', letterSpacing: '0.15em', color: '#6EE7B7' }}>
+                ✦ DUAL WORLD SHIFT: {worldLabel}
+              </div>
+            );
+            setTimeout(() => setBannerText(''), 2500);
+            setMazeData(smartMazeEngine.getLoadedMazeData());
+            const activeData = smartMazeEngine.getLoadedMazeData();
+            const vis = smartMazeEngine.getVisibility(activeData.width, activeData.height);
+            setVisibleSet(vis.visibleSet);
+            setDiscoveredSet(vis.discoveredSet);
+            setSwitches(smartMazeEngine.getSwitches());
+            setGates(smartMazeEngine.getGates());
+          } else {
+            setBannerText(
+              <div style={{ fontSize: '0.9rem', letterSpacing: '0.1em', color: '#F87171' }}>
+                ⚠️ CANNOT SHIFT — TARGET LOCATION OBSTRUCTED
+              </div>
+            );
+            setTimeout(() => setBannerText(''), 2500);
+          }
         }
         return;
       } else {
@@ -424,7 +499,8 @@ export default function GameplayScreen() {
         const newMovingWalls = smartMazeEngine.getMovingWalls();
         const won = smartMazeEngine.isWon();
         
-        if (isChallengeMode && challengeType === 3) {
+        const isBlindMaze = selectedLevelId === 2 || selectedLevelId === 7 || (isChallengeMode && challengeType === 3);
+        if (isBlindMaze) {
           const vis = smartMazeEngine.getVisibility(mazeData.width, mazeData.height);
           setVisibleSet(vis.visibleSet);
           setDiscoveredSet(vis.discoveredSet);
@@ -523,26 +599,36 @@ export default function GameplayScreen() {
         }
 
         if (won) {
-          setTimeout(() => {
-            setIsCompleted(true);
+          setIsCompleted(true);
+          setIsLevelFailed(false);
+          setIsCaughtByHunter(false);
 
-            if (!smartMazeEngine.isChallengeActive() && selectedLevelId > 0) {
-              const finalTime = Math.max(1, Math.round(levelElapsedTime));
-              const resultRecord = recordLevelCompletion(selectedLevelId, finalTime, newMoves);
-              setCompletionRecord(resultRecord);
-              smartMazeEngine.completeLevel(selectedLevelId);
-            }
-          }, 150);
+          if (selectedLevelId > 0) {
+            const finalTime = Math.max(1, Math.round(levelElapsedTime));
+            const resultRecord = recordLevelCompletion(selectedLevelId, finalTime, newMoves);
+            setCompletionRecord(resultRecord);
+            smartMazeEngine.completeLevel(selectedLevelId);
+          }
         }
       } else {
-        // Trigger subtle blocked bump feedback on invalid move attempt
-        setBlockedBump({ dx: dx * 5, dy: dy * 5, key: Date.now() });
-        setTimeout(() => setBlockedBump(null), 110);
+        if (smartMazeEngine.isWon()) {
+          setIsCompleted(true);
+          if (selectedLevelId > 0) {
+            const finalTime = Math.max(1, Math.round(levelElapsedTime));
+            const resultRecord = recordLevelCompletion(selectedLevelId, finalTime, newMoves);
+            setCompletionRecord(resultRecord);
+            smartMazeEngine.completeLevel(selectedLevelId);
+          }
+        } else {
+          // Trigger subtle blocked bump feedback on invalid move attempt
+          setBlockedBump({ dx: dx * 5, dy: dy * 5, key: Date.now() });
+          setTimeout(() => setBlockedBump(null), 110);
 
-        if (smartMazeEngine.isLevelFailed()) {
-          setIsLevelFailed(true);
-        } else if (isChallengeMode && smartMazeEngine.isChallengeFailed()) {
-          setIsChallengeFailed(true);
+          if (smartMazeEngine.isLevelFailed()) {
+            setIsLevelFailed(true);
+          } else if (isChallengeMode && smartMazeEngine.isChallengeFailed()) {
+            setIsChallengeFailed(true);
+          }
         }
       }
     },
@@ -579,7 +665,20 @@ export default function GameplayScreen() {
 
   // Reset / Restart level handler
   const handleResetLevel = () => {
+    setIsCompleted(false);
+    setIsLevelFailed(false);
+    setIsChallengeFailed(false);
+    setIsChallengeCompleted(false);
+    setIsPaused(false);
+    setIsCaughtByHunter(false);
+    setLevelElapsedTime(0);
+    setChallengeElapsedTime(0);
+    setCompletionRecord(null);
+
     const syncState = () => {
+      const activeData = smartMazeEngine.getLoadedMazeData();
+      setEngineMode(smartMazeEngine.getEngineMode());
+      setMazeData(activeData);
       setPlayerPos({ x: smartMazeEngine.getPlayerX(), y: smartMazeEngine.getPlayerY() });
       setMoves(smartMazeEngine.getMoveCount());
       setMovesRemaining(smartMazeEngine.getMovesRemaining());
@@ -591,17 +690,39 @@ export default function GameplayScreen() {
       setStateChanges(smartMazeEngine.getStateChanges());
       setTemporaryPaths(smartMazeEngine.getTemporaryPaths());
       setHiddenPaths(smartMazeEngine.getHiddenPaths());
-        setDecoys(smartMazeEngine.getDecoys());
+      setDecoys(smartMazeEngine.getDecoys());
       setSequenceLocks(smartMazeEngine.getSequenceLocks());
       setCommitmentZones(smartMazeEngine.getCommitmentZones());
       setRouteSegments(smartMazeEngine.getRouteSegments());
-      setIsCompleted(false);
-      setIsLevelFailed(false);
+      setActiveMirrorZoneType(smartMazeEngine.getActiveMirrorZoneType());
+      setMirrorZones(smartMazeEngine.getMirrorZones());
+      setIsCompleted(smartMazeEngine.isWon());
       setIsPaused(false);
       setLevelElapsedTime(0);
       setCompletionRecord(null);
       setSanctuaryState(smartMazeEngine.getSanctuaryState());
       setSanctuaryAttempts(smartMazeEngine.getSanctuaryAttempts());
+      setIsLevelFailed(smartMazeEngine.isLevelFailed());
+
+      const ht = smartMazeEngine.hasTreasure();
+      setHasTreasure(ht);
+      if (ht) {
+        setTreasurePos(smartMazeEngine.getTreasurePos());
+        setIsTreasureStolen(false);
+        setIsEscapePhase(false);
+      } else {
+        setTreasurePos(null);
+        setIsTreasureStolen(false);
+        setIsEscapePhase(false);
+      }
+      setIsCaughtByHunter(smartMazeEngine.isPlayerCaught());
+
+      const isBlindMaze = selectedLevelId === 2 || selectedLevelId === 7 || (isChallengeMode && challengeType === 3);
+      if (isBlindMaze) {
+        const vis = smartMazeEngine.getVisibility(activeData.width, activeData.height);
+        setVisibleSet(vis.visibleSet);
+        setDiscoveredSet(vis.discoveredSet);
+      }
 
       setObjective(smartMazeEngine.getObjective());
       setPendingMessage(null);
@@ -612,7 +733,7 @@ export default function GameplayScreen() {
       if (activeCustom) {
         smartMazeEngine.loadCustomMaze(activeCustom).then(syncState);
       }
-    } else if (isChallengeMode) {
+    } else if (gameplaySource === 'challenge') {
       const levelToLoad = selectedLevelId || 1;
       smartMazeEngine.startChallenge(challengeType, levelToLoad).then(() => {
         setIsChallengeFailed(false);
@@ -623,13 +744,11 @@ export default function GameplayScreen() {
     } else {
       const levelToLoad = selectedLevelId || 1;
       smartMazeEngine.initializeLevel(levelToLoad).then(() => {
+        setIsChallengeFailed(false);
+        setIsChallengeCompleted(false);
+        setChallengeElapsedTime(0);
         syncState();
-        console.log('LEVEL ' + levelToLoad + ' LOADED');
-        if (levelToLoad === 4) {
-            console.log('MAP = CIRCLE_RING');
-            console.log('CHALLENGE = ONE_DIRECTION');
-            console.log('COMMITMENT_ZONES = ' + smartMazeEngine.getCommitmentZoneCount());
-        }
+        console.log('LEVEL ' + levelToLoad + ' RESTARTED');
       });
     }
 
@@ -679,13 +798,23 @@ export default function GameplayScreen() {
           commitmentZones={commitmentZones}
           routeSegments={routeSegments}
           mirrorZones={mirrorZones}
+          treasurePos={treasurePos}
+          isTreasureStolen={isTreasureStolen}
+          isPaused={isPaused}
+          isCompleted={isCompleted}
+          isLevelFailed={isLevelFailed}
+          isReady={introPhase === 'ready'}
+          onPlayerCaught={() => {
+            setIsCaughtByHunter(true);
+            setIsLevelFailed(true);
+          }}
           playerPos={playerPos}
           isMoving={isMoving}
           blockedBump={blockedBump}
           switchActive={switchActive}
           gateOpen={gateOpen}
           isFallingWalls={introPhase === 'falling_walls'}
-          isBlind={isChallengeMode && challengeType === 3}
+          isBlind={selectedLevelId === 2 || selectedLevelId === 7 || (isChallengeMode && challengeType === 3)}
           visibleSet={visibleSet}
           focusPos={focusPos}
           moveDir={moveDir}
@@ -700,7 +829,7 @@ export default function GameplayScreen() {
       <div className="smartmaze-gameplay-ui-overlay" style={{ position: 'relative', zIndex: 10, width: '100%', height: '100%', display: 'flex', flexDirection: 'column', pointerEvents: 'none' }}>
         
         {/* BLIND MAZE VIGNETTE */}
-        {isChallengeMode && challengeType === 3 && (
+        {(selectedLevelId === 2 || selectedLevelId === 7 || (isChallengeMode && challengeType === 3)) && (
           <div style={{
             position: 'absolute',
             inset: 0,
@@ -723,6 +852,7 @@ export default function GameplayScreen() {
             isPaused={isPaused}
             isChallengeMode={isChallengeMode}
             challengeType={challengeType}
+            isBlind={selectedLevelId === 2 || selectedLevelId === 7 || (isChallengeMode && challengeType === 3)}
             challengeTimeRemaining={Math.max(0, challengeTimeLimit - challengeElapsedTime)}
             challengeMoveLimit={challengeMoveLimit}
             cameraMode={cameraMode}
@@ -759,9 +889,11 @@ export default function GameplayScreen() {
                 grid={mazeData.grid}
                 playerPos={playerPos}
                 goalPos={mazeData.goal}
+                treasurePos={treasurePos}
+                isTreasureStolen={isTreasureStolen}
                 switchActive={switchActive}
                 gateOpen={gateOpen}
-                isBlind={isChallengeMode && challengeType === 3}
+                isBlind={selectedLevelId === 2 || selectedLevelId === 7 || (isChallengeMode && challengeType === 3)}
                 discoveredSet={discoveredSet}
                 commitmentZones={commitmentZones}
                 routeSegments={routeSegments}
@@ -829,11 +961,34 @@ export default function GameplayScreen() {
             );
           }
         }
+        if ((selectedLevelId === 6 || hasTreasure) && !isTreasureStolen && treasurePos && !isMoving && hudVisible && !isCompleted) {
+          const focusPos = getCameraFocusPos();
+          const dist = Math.hypot(focusPos.x - treasurePos.x, focusPos.y - treasurePos.y);
+          if (dist <= 1.8) {
+            return (
+              <div style={{
+                position: 'absolute', bottom: '15vh', left: '50%', transform: 'translateX(-50%)',
+                zIndex: 100, pointerEvents: 'none',
+                backgroundColor: 'rgba(20,12,5,0.85)', padding: '12px 28px', borderRadius: '6px',
+                border: '1px solid #F59E0B', color: '#FCD34D',
+                letterSpacing: '0.15em', fontSize: '1rem', fontWeight: 600,
+                backdropFilter: 'blur(6px)',
+                boxShadow: '0 0 24px rgba(245, 158, 11, 0.35)',
+                animation: 'pulseOp 1.5s infinite'
+              }}>
+                <kbd style={{ 
+                  background: '#F59E0B', color: '#18181B', 
+                  padding: '3px 9px', borderRadius: '3px', marginRight: '12px', fontWeight: 'bold'
+                }}>E</kbd> STEAL TREASURE
+              </div>
+            );
+          }
+        }
         return null;
       })()}
 
-      {/* 3. Challenge Completion Modal */}
-      {isChallengeCompleted && (
+      {/* 3. Challenge Completion Modal (Standalone Challenge Mode from Menu) */}
+      {isChallengeCompleted && selectedLevelId === 0 && (
         <ChallengeCompletionModal
           challengeType={challengeType}
           time={challengeElapsedTime.toFixed(1)}
@@ -871,8 +1026,8 @@ export default function GameplayScreen() {
         />
       )}
 
-      {/* 5. Standard Level Victory End Card Overlay (Non-Challenge Mode) */}
-      {isCompleted && !isChallengeMode && (
+      {/* 5. Standard Level Victory End Card Overlay */}
+      {isCompleted && (!isChallengeMode || selectedLevelId > 0) && (
         <GoalCompletion
           levelName={mazeData.name}
           levelId={selectedLevelId}
@@ -914,22 +1069,24 @@ export default function GameplayScreen() {
         />
       )}
 
-      {/* 7. Level Failed Modal */}
-      {isLevelFailed && (
+      {/* 7. Level Failed Modal — only shown when NOT completed */}
+      {isLevelFailed && !isCompleted && (
         <div className="smartmaze-brief-backdrop" style={{ zIndex: 1100 }}>
           <div className="smartmaze-brief-card" style={{ maxWidth: '440px', borderColor: 'rgba(239, 68, 68, 0.4)' }}>
             <span className="smartmaze-challenge-number" style={{ color: '#EF4444' }}>
-              {selectedLevelId === 4 ? 'PATH LOST' : 'LEVEL FAILED'}
+              {isCaughtByHunter || selectedLevelId === 6 ? 'HUNTER DETECTED YOU' : (selectedLevelId === 4 ? 'PATH LOST' : 'LEVEL FAILED')}
             </span>
             <h2 className="smartmaze-brief-title" style={{ color: '#FCA5A5', marginTop: '0.25rem' }}>
-              {selectedLevelId === 4 ? 'PATH LOST' : (selectedLevelId === 2 ? 'THE SANCTUARY REJECTS YOU' : 'NO ROUTE REMAINS')}
+              {isCaughtByHunter || selectedLevelId === 6 ? 'YOU WERE CAUGHT' : (selectedLevelId === 4 ? 'PATH LOST' : (selectedLevelId === 2 ? 'THE SANCTUARY REJECTS YOU' : 'NO ROUTE REMAINS'))}
             </h2>
             <p className="smartmaze-challenge-desc" style={{ margin: '1rem 0 1.5rem 0' }}>
-              {selectedLevelId === 4 
-                ? 'No route to the destination remains.' 
-                : (selectedLevelId === 2 
-                    ? 'You have exhausted all attempts. The mechanisms have reset.' 
-                    : 'No valid path to the goal remains.')}
+              {isCaughtByHunter || selectedLevelId === 6
+                ? 'The ancient guardians of the ruins intercepted you. Stay out of their vision and use walls for cover.'
+                : (selectedLevelId === 4 
+                    ? 'No route to the destination remains.' 
+                    : (selectedLevelId === 2 
+                        ? 'You have exhausted all attempts. The mechanisms have reset.' 
+                        : 'No valid path to the goal remains.'))}
             </p>
             <div className="smartmaze-brief-actions" style={{ flexDirection: 'column', gap: '0.75rem' }}>
               <button

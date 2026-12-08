@@ -22,6 +22,8 @@ import { useApp } from '../context/AppContext';
 import { getTheme3D } from './themeConfig3D';
 import MazeRenderer3D from './MazeRenderer3D';
 import PlayerOrb3D from './PlayerOrb3D';
+import HuntersRenderer3D from './HuntersRenderer3D';
+import TreasureRenderer3D from './TreasureRenderer3D';
 import { useCamera3D } from './useCamera3D';
 
 // ============================================================================
@@ -44,6 +46,13 @@ function MazeSceneInner({
   commitmentZones = [],
   routeSegments = [],
   mirrorZones = [],
+  treasurePos = null,
+  isTreasureStolen = false,
+  isPaused = false,
+  isCompleted = false,
+  isLevelFailed = false,
+  isReady = true,
+  onPlayerCaught,
   playerPos,
   isMoving,
   blockedBump,
@@ -158,6 +167,26 @@ function MazeSceneInner({
       />
 
       {/* ================================================================
+          ANCIENT TREASURE & RUIN GUARDIANS (HUNTERS)
+          ================================================================ */}
+      {treasurePos && (
+        <TreasureRenderer3D
+          position={treasurePos}
+          isStolen={isTreasureStolen}
+        />
+      )}
+
+      <HuntersRenderer3D
+        isPaused={isPaused}
+        isCompleted={isCompleted}
+        isLevelFailed={isLevelFailed}
+        isReady={isReady}
+        onPlayerCaught={onPlayerCaught}
+        isBlind={isBlind}
+        visibleSet={visibleSet}
+      />
+
+      {/* ================================================================
           PLAYER ORB
           ================================================================ */}
       {playerPos && (
@@ -196,6 +225,13 @@ export default function MazeScene({
   commitmentZones = [],
   routeSegments = [],
   mirrorZones = [],
+  treasurePos = null,
+  isTreasureStolen = false,
+  isPaused = false,
+  isCompleted = false,
+  isLevelFailed = false,
+  isReady = true,
+  onPlayerCaught,
   playerPos,
   isMoving,
   blockedBump,
@@ -269,6 +305,13 @@ export default function MazeScene({
             commitmentZones={commitmentZones}
             routeSegments={routeSegments}
             mirrorZones={mirrorZones}
+            treasurePos={treasurePos}
+            isTreasureStolen={isTreasureStolen}
+            isPaused={isPaused}
+            isCompleted={isCompleted}
+            isLevelFailed={isLevelFailed}
+            isReady={isReady}
+            onPlayerCaught={onPlayerCaught}
             playerPos={playerPos}
             isMoving={isMoving}
             blockedBump={blockedBump}

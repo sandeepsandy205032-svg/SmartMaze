@@ -185,11 +185,15 @@ export function AppProvider({ children }) {
   const [selectedLevelId, setSelectedLevelId] = useState(1);
   const [justCompletedLevelId, setJustCompletedLevelId] = useState(null);
 
+  // Mode-aware gameplay source tracking ('level' | 'challenge' | 'custom')
+  const [gameplaySource, setGameplaySource] = useState('level');
+
   // Launch Gameplay with a game-vibe loading sequence & progress bar
   const launchGameplay = (levelId = 1) => {
     if (typeof window !== 'undefined') window.smartMazeLaunchGameplay = launchGameplay;
     const numLevelId = typeof levelId === 'number' ? levelId : parseInt(levelId, 10) || 1;
     setSelectedLevelId(numLevelId);
+    setGameplaySource('level');
 
     setIsGameplayLoading(true);
     setLoadingProgress(10);
@@ -246,6 +250,7 @@ export function AppProvider({ children }) {
     const numChallengeId = typeof challengeId === 'number' ? challengeId : parseInt(challengeId, 10) || 1;
     const numLevelId = typeof levelId === 'number' ? levelId : parseInt(levelId, 10) || 1;
     setSelectedLevelId(numLevelId);
+    setGameplaySource('challenge');
 
     progressionService.recordChallengeAttempt(numChallengeId);
     refreshProgressionState();
@@ -329,6 +334,7 @@ export function AppProvider({ children }) {
 
   const launchCustomMazeTestPlay = (customDef) => {
     setSelectedLevelId(0);
+    setGameplaySource('custom');
 
     setIsGameplayLoading(true);
     setLoadingProgress(20);
@@ -439,6 +445,8 @@ export function AppProvider({ children }) {
         setSelectedLevelId,
         justCompletedLevelId,
         setJustCompletedLevelId,
+        gameplaySource,
+        setGameplaySource,
         isGameplayLoading,
         loadingMessage,
         loadingSubtext,

@@ -22,6 +22,7 @@ export default function HUD({
   isPaused = false,
   isChallengeMode = false,
   challengeType = 0,
+  isBlind = false,
   challengeTimeRemaining = 0,
   challengeMoveLimit = 0,
   cameraMode = 'EXPLORER',
@@ -34,6 +35,9 @@ export default function HUD({
   const [seconds, setSeconds] = useState(0);
   const [isCameraDropdownOpen, setIsCameraDropdownOpen] = useState(false);
   const dropdownRef = useRef(null);
+
+  const isTimeTrialMode = isChallengeMode && (challengeType === 1 || challengeType === 5);
+  const isMinimalMovesMode = isChallengeMode && (challengeType === 2 || challengeType === 5);
 
   // Click outside listener for dropdown
   useEffect(() => {
@@ -50,12 +54,12 @@ export default function HUD({
 
   // Live Gameplay Timer for normal mode
   useEffect(() => {
-    if (isCompleted || isChallengeMode || isPaused) return;
+    if (isCompleted || isPaused || isTimeTrialMode) return;
     const interval = setInterval(() => {
       setSeconds((prev) => prev + 1);
     }, 1000);
     return () => clearInterval(interval);
-  }, [isCompleted, isChallengeMode, isPaused]);
+  }, [isCompleted, isPaused, isTimeTrialMode]);
 
   // Format seconds as mm:ss
   const formatTime = (secs) => {
@@ -66,9 +70,6 @@ export default function HUD({
     const s = (safeSecs % 60).toString().padStart(2, '0');
     return `${m}:${s}`;
   };
-
-  const isTimeTrialMode = isChallengeMode && (challengeType === 1 || challengeType === 5);
-  const isMinimalMovesMode = isChallengeMode && (challengeType === 2 || challengeType === 5);
 
   return (
     <header className="smartmaze-hud-bar">
@@ -144,7 +145,7 @@ export default function HUD({
           {isCameraDropdownOpen && (
             <div className="smartmaze-camera-dropdown">
               {['EXPLORER', 'CINEMATIC', 'TACTICAL', 'BOARD'].filter(mode => {
-                if (isChallengeMode && challengeType === 3 && mode === 'BOARD') return false;
+                if ((isBlind || (isChallengeMode && challengeType === 3)) && mode === 'BOARD') return false;
                 return true;
               }).map((mode) => (
                 <div 

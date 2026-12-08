@@ -4,6 +4,7 @@
 #include <string>
 #include <vector>
 #include "PuzzleObjects.h"
+#include "HunterEngine.h"
 
 /**
  * PuzzleType — Functional Mechanics Classification
@@ -20,7 +21,8 @@ enum class PuzzleType {
     Memory,
     Constraint,
     Mastery,
-    Commitment
+    Commitment,
+    Hunters
 };
 
 /**
@@ -99,6 +101,11 @@ struct LevelDefinition {
     int defaultChallengeId = 0;                   // Default challenge for this level (0 = none)
     ObjectiveDefinition objective;                // Authoritative level objective
     std::vector<ContextualMessageDefinition> messages; // Narrative / contextual messages
+    bool hasTreasure = false;                     // Authoritative Level 6+ treasure flag
+    Position treasurePosition = {-1, -1};         // Coordinate of the ancient treasure
+    std::vector<HunterDefinition> hunters;        // Hunter squad definitions
+    bool hasDualWorld = false;                    // Level 9/10 Dual World flag
+    std::string worldBData = "";                  // World B ASCII maze grid string
 };
 
 /**
@@ -166,6 +173,7 @@ inline std::string getPuzzleTypeName(PuzzleType type) {
         case PuzzleType::Memory: return "Memory Sequences";
         case PuzzleType::Constraint: return "Move Constraints";
         case PuzzleType::Mastery: return "Mastery Labyrinth";
+        case PuzzleType::Hunters: return "Hunters & Treasure";
         default: return "Labyrinth Mechanics";
     }
 }

@@ -47,8 +47,8 @@ export const LEVEL_METADATA = [
   { id: 4, name: 'Abyssal Echoes', act: 1, diff: 2, flavor: 'Deep echoes guide the observant navigator.', mechanics: 'One-Way Passages' },
   { id: 5, name: 'The Sunken Sanctuary', act: 1, diff: 2, flavor: 'Ancient waters protect forgotten sanctuary halls.', mechanics: 'Sealed Gates' },
 
-  { id: 6, name: 'Silent Switches', act: 2, diff: 2, flavor: 'Step lightly upon the pressure runes.', mechanics: 'Ancient Switches' },
-  { id: 7, name: 'The Rotating Halls', act: 2, diff: 3, flavor: 'Chambers turn when mechanisms awaken.', mechanics: 'Reversible Runes' },
+  { id: 6, name: 'Hunters — Treasure Escape', act: 2, diff: 3, flavor: 'Ruined cross corridors stalked by ancient guardians. Steal the relic and escape.', mechanics: 'Hunters & Treasure' },
+  { id: 7, name: 'HUNTERS & BLIND MAZE', act: 2, diff: 4, flavor: 'Navigate the ancient ruined spiral shrouded in darkness while evading 10 ruin guardians.', mechanics: 'Hunters & Blind Maze' },
   { id: 8, name: 'Hidden Routes', act: 2, diff: 3, flavor: 'What seems like a dead end holds hidden truths.', mechanics: 'Decoy Routes' },
   { id: 9, name: 'Fractured Paths', act: 2, diff: 3, flavor: 'Broken arches require careful spatial navigation.', mechanics: 'Multi-State Mechanisms' },
   { id: 10, name: 'The Twin Gates', act: 2, diff: 3, flavor: 'Dual stone barriers require synchronized activation.', mechanics: 'Sealed Gates' },

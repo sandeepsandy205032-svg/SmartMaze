@@ -4,6 +4,7 @@
 #include "Maze.h"
 #include "Player.h"
 #include "LevelManager.h"
+#include "HunterEngine.h"
 
 /**
  * Direction Enum — Cardinal Movement Input
@@ -60,6 +61,9 @@ private:
     std::vector<RuntimeCommitmentZoneState> runtimeCommitmentZones;
     std::vector<RuntimeMirrorZoneState> runtimeMirrorZones;
     bool firstMirrorMessageSent = false;
+
+    // --- Level 6+ Hunter & Treasure Engine ---
+    HunterEngine hunterEngine;
 
     // --- Level 4 Route Tracking ---
     std::vector<RouteSegment> routeSegments;  // history of route segments
@@ -185,9 +189,25 @@ public:
     void triggerMistake();
     void resetSanctuaryAttempt();
 
+    // Level 6+ Hunter Simulation API
+    void updateHunters(float deltaSeconds);
+    HunterEngine& getHunterEngine();
+    const HunterEngine& getHunterEngine() const;
+
+    // Level 9/10 Dual World API
+    bool isDualWorldActive() const;
+    int getActiveWorld() const;
+    bool toggleWorld();
+
     bool isLevelFailed() const;
 
     void reset();
+private:
+    // Dual World State
+    bool dualWorldEnabled = false;
+    int activeWorld = 0; // 0 = World A, 1 = World B
+    Maze mazeA;
+    Maze mazeB;
 };
 
 #endif // SMARTMAZE_GAMEENGINE_H

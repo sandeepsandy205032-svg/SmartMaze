@@ -315,6 +315,7 @@ export function resetSanctuaryAttempt() {
 }
 
 export function isLevelFailed() {
+  if (isWon()) return false;
   if (wasmInstance && typeof wasmInstance._isLevelFailed === 'function') {
     return Boolean(wasmInstance._isLevelFailed());
   }
@@ -730,7 +731,7 @@ export function getMoveCount() {
  * Retrieve current win state directly from C++ GameEngine via WASM
  */
 export function isWon() {
-  if (wasmInstance && typeof wasmInstance._loadCustomMaze === 'function' && typeof wasmInstance._isWon === 'function') {
+  if (wasmInstance && typeof wasmInstance._isWon === 'function') {
     return Boolean(wasmInstance._isWon());
   }
   if (fallbackCustomEngine.active) return fallbackCustomEngine.isWon;
@@ -843,8 +844,8 @@ export function getLoadedMazeData() {
   if (minY > maxY) { minY = 0; maxY = height - 1; }
 
   const levelNames = [
-    "01 — The Threshold", "02 — Verdant Passages", "03 — Monolith of Shifts", "04 — Abyssal Echoes", "05 — The Sunken Sanctuary",
-    "06 — Silent Switches", "07 — The Rotating Halls", "08 — Hidden Routes", "09 — Fractured Paths", "10 — The Twin Gates",
+    "01 — The Threshold", "02 — BLIND MAZE", "03 — THE SHIFTING GOAL", "04 — THE COMMITMENT RING", "05 — HEART OF REFLECTION",
+    "06 — HUNTERS — TREASURE ESCAPE", "07 — HUNTERS & BLIND MAZE", "08 — Hidden Routes", "09 — Fractured Paths", "10 — The Twin Gates",
     "11 — Shifting Sanctuary", "12 — The Broken Passage", "13 — Echo Chamber", "14 — The Veiled Route", "15 — Convergence",
     "16 — The Forgotten Trial", "17 — The Endless Corridor", "18 — The Last Mechanism", "19 — The Architect's Maze", "20 — The Final Passage"
   ];
@@ -941,6 +942,31 @@ export function dismissPendingMessage() {
   if (wasmInstance && typeof wasmInstance._dismissPendingMessage === 'function') {
     wasmInstance._dismissPendingMessage();
   }
+}
+
+// ============================================================================
+// Level 9/10 Dual World WASM JS Adapter Functions
+// ============================================================================
+
+export function isDualWorldActive() {
+  if (wasmInstance && typeof wasmInstance._isDualWorldActive === 'function') {
+    return Boolean(wasmInstance._isDualWorldActive());
+  }
+  return false;
+}
+
+export function getActiveWorld() {
+  if (wasmInstance && typeof wasmInstance._getActiveWorld === 'function') {
+    return wasmInstance._getActiveWorld();
+  }
+  return 0;
+}
+
+export function toggleWorld() {
+  if (wasmInstance && typeof wasmInstance._toggleWorld === 'function') {
+    return Boolean(wasmInstance._toggleWorld());
+  }
+  return false;
 }
 
 // ============================================================================
@@ -1279,6 +1305,132 @@ export async function validateCustomMaze(customDef) {
   }
 
   return { code: VALIDATION_CODE.VALID, message: 'Labyrinth is valid and solvable!', shortestPathMoves: shortestPath };
+}
+
+// ============================================================================
+// LEVEL 6+ (HUNTERS & TREASURE) API
+// ============================================================================
+
+export function updateHunters(deltaSeconds) {
+  if (wasmInstance && typeof wasmInstance._updateHunters === 'function') {
+    wasmInstance._updateHunters(deltaSeconds);
+  }
+}
+
+export function getHunterCount() {
+  if (wasmInstance && typeof wasmInstance._getHunterCount === 'function') {
+    return wasmInstance._getHunterCount();
+  }
+  return 0;
+}
+
+export function getHunterX(index) {
+  if (wasmInstance && typeof wasmInstance._getHunterX === 'function') {
+    return wasmInstance._getHunterX(index);
+  }
+  return 0;
+}
+
+export function getHunterY(index) {
+  if (wasmInstance && typeof wasmInstance._getHunterY === 'function') {
+    return wasmInstance._getHunterY(index);
+  }
+  return 0;
+}
+
+export function getHunterState(index) {
+  if (wasmInstance && typeof wasmInstance._getHunterState === 'function') {
+    return wasmInstance._getHunterState(index);
+  }
+  return 0;
+}
+
+export function getHunterRole(index) {
+  if (wasmInstance && typeof wasmInstance._getHunterRole === 'function') {
+    return wasmInstance._getHunterRole(index);
+  }
+  return 0;
+}
+
+export function getHunterFacingAngle(index) {
+  if (wasmInstance && typeof wasmInstance._getHunterFacingAngle === 'function') {
+    return wasmInstance._getHunterFacingAngle(index);
+  }
+  return 0;
+}
+
+export function getHunterAlertProgress(index) {
+  if (wasmInstance && typeof wasmInstance._getHunterAlertProgress === 'function') {
+    return wasmInstance._getHunterAlertProgress(index);
+  }
+  return 0;
+}
+
+export function getHunters() {
+  const count = getHunterCount();
+  const list = [];
+  for (let i = 0; i < count; i++) {
+    list.push({
+      id: i,
+      x: getHunterX(i),
+      y: getHunterY(i),
+      state: getHunterState(i),
+      role: getHunterRole(i),
+      facingAngle: getHunterFacingAngle(i),
+      alertProgress: getHunterAlertProgress(i),
+    });
+  }
+  return list;
+}
+
+export function hasTreasure() {
+  if (wasmInstance && typeof wasmInstance._hasTreasure === 'function') {
+    return Boolean(wasmInstance._hasTreasure());
+  }
+  return false;
+}
+
+export function getTreasurePos() {
+  if (wasmInstance && typeof wasmInstance._getTreasureX === 'function' && typeof wasmInstance._getTreasureY === 'function') {
+    return {
+      x: wasmInstance._getTreasureX(),
+      y: wasmInstance._getTreasureY(),
+    };
+  }
+  return { x: -1, y: -1 };
+}
+
+export function getTreasureState() {
+  if (wasmInstance && typeof wasmInstance._getTreasureState === 'function') {
+    return wasmInstance._getTreasureState();
+  }
+  return 0;
+}
+
+export function isTreasureStolen() {
+  return getTreasureState() === 1;
+}
+
+export function stealTreasure() {
+  if (wasmInstance && typeof wasmInstance._stealTreasure === 'function') {
+    return Boolean(wasmInstance._stealTreasure());
+  }
+  return false;
+}
+
+export function isEscapePhase() {
+  if (wasmInstance && typeof wasmInstance._isEscapePhase === 'function') {
+    return Boolean(wasmInstance._isEscapePhase());
+  }
+  return false;
+}
+
+export function isPlayerCaught() {
+  if (isWon()) return false;
+  if (wasmInstance && typeof wasmInstance._isPlayerCaught === 'function') {
+    return Boolean(wasmInstance._isPlayerCaught());
+  }
+  return false;
 }
 
 

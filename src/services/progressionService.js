@@ -6,14 +6,14 @@ const STORAGE_KEY = 'smartmaze_progress_v1';
 // Default Level Optimal Moves reference for Grade calculation
 const LEVEL_OPTIMAL_MOVES = {
   1: 8, 2: 12, 3: 14, 4: 16, 5: 18,
-  6: 20, 7: 22, 8: 24, 9: 26, 10: 28,
+  6: 20, 7: 68, 8: 24, 9: 26, 10: 28,
   11: 30, 12: 32, 13: 34, 14: 36, 15: 38,
   16: 40, 17: 42, 18: 44, 19: 46, 20: 50,
 };
 
 const LEVEL_PAR_TIMES = {
   1: 15, 2: 20, 3: 25, 4: 30, 5: 35,
-  6: 40, 7: 45, 8: 50, 9: 55, 10: 60,
+  6: 40, 7: 90, 8: 50, 9: 55, 10: 60,
   11: 65, 12: 70, 13: 75, 14: 80, 15: 85,
   16: 90, 17: 95, 18: 100, 19: 105, 20: 120,
 };
@@ -29,7 +29,7 @@ function createDefaultProgression() {
   for (let id = 1; id <= 20; id++) {
     levels[id] = {
       levelId: id,
-      unlocked: id === 1,
+      unlocked: id <= 6,
       completed: false,
       bestTime: null,
       bestMoves: null,
@@ -81,6 +81,7 @@ class ProgressionService {
             sanitizedLevels[id] = {
               ...defaults.levels[id],
               ...parsed.levels[id],
+              unlocked: Boolean(parsed.levels[id]?.unlocked || id <= 6),
               levelId: id,
             };
 

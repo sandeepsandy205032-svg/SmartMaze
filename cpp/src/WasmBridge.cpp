@@ -1102,6 +1102,123 @@ void resetSanctuaryAttempt() {
     }
 }
 
+// ============================================================================
+// LEVEL 6+ (HUNTERS & TREASURE) API
+// ============================================================================
+
+EMSCRIPTEN_KEEPALIVE
+void updateHunters(float deltaSeconds) {
+    if (g_engine) {
+        g_engine->updateHunters(deltaSeconds);
+    }
+}
+
+EMSCRIPTEN_KEEPALIVE
+int getHunterCount() {
+    if (!g_engine) return 0;
+    return g_engine->getHunterEngine().getHunterCount();
+}
+
+EMSCRIPTEN_KEEPALIVE
+float getHunterX(int index) {
+    if (!g_engine) return 0.0f;
+    return g_engine->getHunterEngine().getHunterX(index);
+}
+
+EMSCRIPTEN_KEEPALIVE
+float getHunterY(int index) {
+    if (!g_engine) return 0.0f;
+    return g_engine->getHunterEngine().getHunterY(index);
+}
+
+EMSCRIPTEN_KEEPALIVE
+int getHunterState(int index) {
+    if (!g_engine) return 0;
+    return static_cast<int>(g_engine->getHunterEngine().getHunterState(index));
+}
+
+EMSCRIPTEN_KEEPALIVE
+int getHunterRole(int index) {
+    if (!g_engine) return 0;
+    return static_cast<int>(g_engine->getHunterEngine().getHunterRole(index));
+}
+
+EMSCRIPTEN_KEEPALIVE
+float getHunterFacingAngle(int index) {
+    if (!g_engine) return 0.0f;
+    return g_engine->getHunterEngine().getHunterFacingAngle(index);
+}
+
+EMSCRIPTEN_KEEPALIVE
+float getHunterAlertProgress(int index) {
+    if (!g_engine) return 0.0f;
+    return g_engine->getHunterEngine().getHunterAlertProgress(index);
+}
+
+EMSCRIPTEN_KEEPALIVE
+int hasTreasure() {
+    if (!g_engine) return 0;
+    return g_engine->getHunterEngine().hasTreasure() ? 1 : 0;
+}
+
+EMSCRIPTEN_KEEPALIVE
+int getTreasureX() {
+    if (!g_engine) return -1;
+    return g_engine->getHunterEngine().getTreasurePos().x;
+}
+
+EMSCRIPTEN_KEEPALIVE
+int getTreasureY() {
+    if (!g_engine) return -1;
+    return g_engine->getHunterEngine().getTreasurePos().y;
+}
+
+EMSCRIPTEN_KEEPALIVE
+int getTreasureState() {
+    if (!g_engine) return 0;
+    return static_cast<int>(g_engine->getHunterEngine().getTreasureState());
+}
+
+EMSCRIPTEN_KEEPALIVE
+int stealTreasure() {
+    if (!g_engine) return 0;
+    return g_engine->interact() ? 1 : 0;
+}
+
+EMSCRIPTEN_KEEPALIVE
+int isEscapePhase() {
+    if (!g_engine) return 0;
+    return g_engine->getHunterEngine().isEscapePhase() ? 1 : 0;
+}
+
+EMSCRIPTEN_KEEPALIVE
+int isPlayerCaught() {
+    if (!g_engine) return 0;
+    return g_engine->getHunterEngine().isPlayerCaught() ? 1 : 0;
+}
+
+// ============================================================================
+// LEVEL 9/10 DUAL WORLD WASM EXPORTS
+// ============================================================================
+
+EMSCRIPTEN_KEEPALIVE
+int isDualWorldActive() {
+    if (!g_engine) return 0;
+    return g_engine->isDualWorldActive() ? 1 : 0;
+}
+
+EMSCRIPTEN_KEEPALIVE
+int getActiveWorld() {
+    if (!g_engine) return 0;
+    return g_engine->getActiveWorld();
+}
+
+EMSCRIPTEN_KEEPALIVE
+int toggleWorld() {
+    if (!g_engine) return 0;
+    return g_engine->toggleWorld() ? 1 : 0;
+}
+
 }
 
 

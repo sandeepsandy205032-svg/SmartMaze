@@ -166,8 +166,11 @@ bool MazeGenerator::generate(int reqWidth, int reqHeight, uint32_t currentSeed, 
             }
         }
 
-        // Reject poor topological candidates
-        if (pathLen < (baseW + baseH) / 2 || decisionPoints < 8 || deadEnds < 8) {
+        // Reject poor topological candidates (only enforce high decision/dead-end thresholds for larger mazes)
+        int minDec = (baseW >= 15) ? 8 : 0;
+        int minDead = (baseW >= 15) ? 8 : 0;
+        int minPathLen = (baseW >= 15) ? (baseW + baseH) / 2 : 1;
+        if (pathLen < minPathLen || decisionPoints < minDec || deadEnds < minDead) {
             continue; // Generate another maze
         }
 
@@ -228,7 +231,8 @@ bool MazeGenerator::generate(int reqWidth, int reqHeight, uint32_t currentSeed, 
             std::vector<Position> path;
             if (PathFinder::findPath(candidateMaze, path) && !path.empty()) {
                 // Ensure the path is substantial enough to be an interesting maze
-                if (path.size() >= static_cast<size_t>(finalW + finalH)) {
+                size_t minPathSize = (finalW >= 15) ? static_cast<size_t>(finalW + finalH) : 4;
+                if (path.size() >= minPathSize) {
                     outMaze = candidateMaze;
                     return true;
                 }

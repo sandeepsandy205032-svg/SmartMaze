@@ -32,6 +32,7 @@ void GameEngine::loadMaze(const Maze& mazeMap) {
     runtimeTemporaryPaths.clear();
     runtimeHiddenPaths.clear();
     runtimeDecoys.clear();
+    hunterEngine.reset();
 }
 
 bool GameEngine::loadLevel(int levelId) {
@@ -49,6 +50,7 @@ bool GameEngine::loadLevel(int levelId) {
         runtimeGates.clear();
         runtimeSequenceLocks.clear();
         runtimeHiddenPaths.clear();
+        hunterEngine.initialize({}, false, {-1, -1});
         
         // Restore Level 1 objective from LevelManager so narrative messages work
         LevelDefinition def = levelManager.getLevel(1);
@@ -87,6 +89,26 @@ bool GameEngine::loadCustomLevel(const LevelDefinition& def) {
     if (asciiMap.empty()) return false;
 
     maze = Maze(asciiMap);
+    mazeA = maze;
+    dualWorldEnabled = def.hasDualWorld || def.id == 9 || def.id == 10;
+    activeWorld = 0;
+    if (dualWorldEnabled && !def.worldBData.empty()) {
+        std::vector<std::string> asciiMapB;
+        std::stringstream ssB(def.worldBData);
+        std::string lineB;
+        while (std::getline(ssB, lineB)) {
+            if (!lineB.empty() && lineB.back() == '\r') lineB.pop_back();
+            if (!lineB.empty()) asciiMapB.push_back(lineB);
+        }
+        if (!asciiMapB.empty()) {
+            mazeB = Maze(asciiMapB);
+        } else {
+            mazeB = mazeA;
+        }
+    } else {
+        mazeB = mazeA;
+    }
+
     Position start = maze.getStartPosition();
     player = Player(start.x, start.y);
     state = GameState::PLAYING;
@@ -212,6 +234,9 @@ bool GameEngine::loadCustomLevel(const LevelDefinition& def) {
             break;
         }
     }
+
+    // 10.8 Level 6+ Hunter & Treasure Squad Initialization
+    hunterEngine.initialize(def.hunters, def.hasTreasure, def.treasurePosition);
 
     validatePuzzleReferences();
     
@@ -524,6 +549,12 @@ bool GameEngine::movePlayer(Direction dir) {
         triggerMessage(MessageCategory::DISCOVERY, "MIRROR", "THE PATH RESPONDS DIFFERENTLY HERE.", "UNDERSTOOD");
     }
 
+    // Level 6+ Hunter disturbance sound event on player movement
+    hunterEngine.onPlayerMove(player.getPosition());
+    if (currentLevelId == 6 && runtimeObjective.steps.size() > 0 && !runtimeObjective.steps[0].isCompleted) {
+        runtimeObjective.steps[0].isCompleted = true;
+    }
+
     if (isChallengeActive()) {
         challengeState.movesTaken = player.getMoveCount();
         
@@ -591,6 +622,10 @@ bool GameEngine::movePlayer(Direction dir) {
                         triggerMessage(MessageCategory::WORLD_CHANGE, "CROSSING RESTORED", "The path beyond the settlement is open.", "");
                         if (runtimeObjective.steps.size() > 1) runtimeObjective.steps[1].isCompleted = true;
                     }
+                } else if (currentLevelId == 2) {
+                    triggerMessage(MessageCategory::WORLD_CHANGE, "MECHANISM ACTIVATED", "THE GOAL IS UNSEALED.", "UNDERSTOOD");
+                    if (runtimeObjective.steps.size() > 0) runtimeObjective.steps[0].isCompleted = true;
+                    if (runtimeObjective.steps.size() > 1) runtimeObjective.steps[1].isDiscovered = true;
                 }
             }
         }
@@ -795,6 +830,33 @@ bool GameEngine::movePlayer(Direction dir) {
                 reachedActiveGoal = true;
             }
         }
+    } else if (hunterEngine.hasTreasure()) {
+        // Level 6+ Treasure Escapement Rule
+        if (player.getPosition() == maze.getGoalPosition()) {
+            if (hunterEngine.isTreasureStolen()) {
+                reachedActiveGoal = true;
+                if (runtimeObjective.steps.size() > 2) {
+                    runtimeObjective.steps[2].isCompleted = true;
+                }
+            } else {
+                triggerMessage(MessageCategory::OBSTACLE, "THE EXIT IS SEALED", "You must steal the treasure before the ruins will allow your escape.", "UNDERSTOOD");
+            }
+        }
+    } else if (currentLevelId == 2) {
+        if (player.getPosition() == maze.getGoalPosition()) {
+            bool mechanismActive = false;
+            for (const auto& sw : runtimeSwitches) {
+                if (sw.id == 1 && sw.isActive) mechanismActive = true;
+            }
+            if (mechanismActive) {
+                reachedActiveGoal = true;
+                if (runtimeObjective.steps.size() > 1) {
+                    runtimeObjective.steps[1].isCompleted = true;
+                }
+            } else {
+                triggerMessage(MessageCategory::OBSTACLE, "GOAL IS SEALED", "You must activate the ancient mechanism before the exit will unseal.", "UNDERSTOOD");
+            }
+        }
     } else {
         if (player.getPosition() == maze.getGoalPosition()) {
             reachedActiveGoal = true;
@@ -803,14 +865,22 @@ bool GameEngine::movePlayer(Direction dir) {
 
     if (reachedActiveGoal) {
         state = GameState::WON;
+        isLevelFailedFlag = false;
+        hunterEngine.clearPlayerCaught();
         if (currentLevelId > 0) {
             levelManager.completeLevel(currentLevelId);
         }
         if (isChallengeActive()) {
             challengeState.isCompleted = true;
+            challengeState.isFailed = false;
             challengeState.rank = calculateChallengeRank();
             if (challengeState.type == ChallengeType::ShiftingGoal && runtimeObjective.steps.size() > 1) {
                 runtimeObjective.steps[1].isCompleted = true;
+            }
+        }
+        if (currentLevelId == 7) {
+            for (auto& step : runtimeObjective.steps) {
+                step.isCompleted = true;
             }
         }
     } else {
@@ -1099,7 +1169,8 @@ bool GameEngine::checkLevel4Solvability() {
 }
 
 bool GameEngine::isLevelFailed() const {
-    return isLevelFailedFlag;
+    if (state == GameState::WON) return false;
+    return isLevelFailedFlag || hunterEngine.isPlayerCaught();
 }
 
 bool GameEngine::isHiddenPathRevealedAt(int x, int y) const {
@@ -1123,6 +1194,8 @@ void GameEngine::reset() {
     Position start = maze.getStartPosition();
     player = Player(start.x, start.y);
     state = GameState::PLAYING;
+    isLevelFailedFlag = false;
+    hunterEngine.reset();
 
     if (currentLevelId > 0 && levelManager.isValidLevel(currentLevelId)) {
         loadLevel(currentLevelId);
@@ -1201,7 +1274,27 @@ void GameEngine::resetSanctuaryAttempt() {
 
 bool GameEngine::interact() {
     if (mistakeStateActive) return false;
-    if (currentLevelId != 2) return false; // Only Level 2 uses interact currently
+
+    // Level 6+ Treasure Steal Mechanic
+    if (hunterEngine.hasTreasure() && !hunterEngine.isTreasureStolen()) {
+        if (hunterEngine.canStealTreasure(player.getPosition())) {
+            bool ok = hunterEngine.stealTreasure(player.getPosition());
+            if (ok) {
+                if (runtimeObjective.steps.size() > 1) {
+                    runtimeObjective.steps[1].isCompleted = true;
+                }
+                if (runtimeObjective.steps.size() > 2) {
+                    runtimeObjective.steps[2].isDiscovered = true;
+                }
+                runtimeObjective.mainTitle = "ESCAPE THE RUINS";
+                runtimeObjective.mainDescription = "The guardians have been alerted. Reach the exit.";
+                triggerMessage(MessageCategory::WORLD_CHANGE, "TREASURE STOLEN", "The guardians have awakened. Run to the exit.", "RUN");
+                return true;
+            }
+        }
+    }
+
+    if (currentLevelId != 2) return false; // Level 2 Sanctuary uses remainder of interact
 
     int px = player.getX();
     int py = player.getY();
@@ -1262,7 +1355,7 @@ void GameEngine::resetVisibility() {
     visibilityMask.assign(w * h, false);
     discoveredMap.assign(w * h, false);
     
-    if (challengeState.type == ChallengeType::BlindMaze) {
+    if (challengeState.type == ChallengeType::BlindMaze || currentLevelId == 2 || currentLevelId == 7 || currentLevelId == 10) {
         updateVisibilityMask();
     } else {
         visibilityMask.assign(w * h, true);
@@ -1271,7 +1364,7 @@ void GameEngine::resetVisibility() {
 }
 
 void GameEngine::updateVisibilityMask() {
-    if (challengeState.type != ChallengeType::BlindMaze) return;
+    if (challengeState.type != ChallengeType::BlindMaze && currentLevelId != 2 && currentLevelId != 7 && currentLevelId != 10) return;
     
     int w = maze.getWidth();
     int h = maze.getHeight();
@@ -1345,7 +1438,7 @@ MirrorZoneType GameEngine::getActiveMirrorZoneType() const {
 }
 
 MirrorZoneType GameEngine::getMirrorZoneTypeAt(int x, int y) const {
-    if (currentLevelId == 5) {
+    if (currentLevelId == 5 || currentLevelId == 8 || currentLevelId == 10) {
         return MirrorZoneType::FULL;
     }
     for (const auto& zone : runtimeMirrorZones) {
@@ -1411,4 +1504,62 @@ Direction GameEngine::transformDirectionForMirror(Direction inputDir, MirrorZone
     
     return inputDir;
 }
+
+// ============================================================================
+// Level 6+ Hunter Simulation API
+// ============================================================================
+void GameEngine::updateHunters(float deltaSeconds) {
+    if (state == GameState::WON || isLevelFailed()) return;
+    hunterEngine.update(deltaSeconds, player.getPosition(), maze);
+    if (hunterEngine.isPlayerCaught()) {
+        isLevelFailedFlag = true;
+        triggerMessage(MessageCategory::FAILURE, "HUNTER DETECTED YOU", "You were caught by the guardians of the ruins.", "RESTART");
+    }
+}
+
+HunterEngine& GameEngine::getHunterEngine() {
+    return hunterEngine;
+}
+
+const HunterEngine& GameEngine::getHunterEngine() const {
+    return hunterEngine;
+}
+
+// ============================================================================
+// Level 9/10 Dual World API Implementation
+// ============================================================================
+bool GameEngine::toggleWorld() {
+    if (!dualWorldEnabled || state == GameState::WON || isLevelFailed()) return false;
+    int nextWorld = 1 - activeWorld;
+    const Maze& nextMaze = (nextWorld == 0) ? mazeA : mazeB;
+
+    int px = player.getX();
+    int py = player.getY();
+
+    if (!nextMaze.isWalkable(px, py) || isGateClosedAt(px, py) || isMovingWallSolidAt(px, py) || isCommitmentWallSolidAt(px, py)) {
+        triggerMessage(MessageCategory::OBSTACLE, "WORLD SHIFT BLOCKED", "Your current location is solid wall in the alternate world.", "UNDERSTOOD");
+        return false;
+    }
+
+    activeWorld = nextWorld;
+    maze = nextMaze;
+
+    if (currentLevelId == 10 || challengeState.type == ChallengeType::BlindMaze) {
+        updateVisibilityMask();
+    }
+
+    const char* worldName = (activeWorld == 0) ? "WORLD A" : "WORLD B";
+    const char* worldDesc = (activeWorld == 0) ? "Shifted into World A topology." : "Shifted into World B topology.";
+    triggerMessage(MessageCategory::WORLD_CHANGE, worldName, worldDesc, "UNDERSTOOD");
+    return true;
+}
+
+bool GameEngine::isDualWorldActive() const {
+    return dualWorldEnabled;
+}
+
+int GameEngine::getActiveWorld() const {
+    return activeWorld;
+}
+
 

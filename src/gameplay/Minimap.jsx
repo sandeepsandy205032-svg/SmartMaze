@@ -3,7 +3,7 @@ import GlassContainer from '../components/common/GlassContainer';
 import { gridToMinimap } from './coordinateSystem';
 import './gameplay.css';
 
-const MinimapCanvas = React.memo(({ grid, goalPos, isBlind, discoveredSet, commitmentZones, routeSegments }) => {
+const MinimapCanvas = React.memo(({ grid, goalPos, treasurePos, isTreasureStolen, isBlind, discoveredSet, commitmentZones, routeSegments }) => {
   const canvasRef = React.useRef(null);
 
   React.useEffect(() => {
@@ -42,6 +42,20 @@ const MinimapCanvas = React.memo(({ grid, goalPos, isBlind, discoveredSet, commi
       ctx.fillStyle = '#f5b042'; // Goal color (amber)
       ctx.fillRect(Math.floor(goalPos.x * cellW), Math.floor(goalPos.y * cellH), Math.ceil(cellW), Math.ceil(cellH));
     }
+
+    if (treasurePos && !isTreasureStolen && (!isBlind || !discoveredSet || discoveredSet.has(`${treasurePos.x}-${treasurePos.y}`))) {
+      ctx.fillStyle = '#e69a2e'; // Treasure relic color (warm antique amber)
+      const tx = Math.floor(treasurePos.x * cellW + cellW * 0.5);
+      const ty = Math.floor(treasurePos.y * cellH + cellH * 0.5);
+      const r = Math.max(2, cellW * 0.7);
+      ctx.beginPath();
+      ctx.moveTo(tx, ty - r);
+      ctx.lineTo(tx + r, ty);
+      ctx.lineTo(tx, ty + r);
+      ctx.lineTo(tx - r, ty);
+      ctx.closePath();
+      ctx.fill();
+    }
     
     // Draw closed commitment zones
     if (commitmentZones && commitmentZones.length) {
@@ -66,12 +80,12 @@ const MinimapCanvas = React.memo(({ grid, goalPos, isBlind, discoveredSet, commi
         }
       });
     }
-  }, [grid, goalPos, isBlind, discoveredSet, commitmentZones, routeSegments]);
+  }, [grid, goalPos, treasurePos, isTreasureStolen, isBlind, discoveredSet, commitmentZones, routeSegments]);
 
   return <canvas ref={canvasRef} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }} />;
 });
 
-const MinimapGrid = ({ grid, goalPos, playerPos, isBlind, discoveredSet, commitmentZones, routeSegments }) => {
+const MinimapGrid = ({ grid, goalPos, treasurePos, isTreasureStolen, playerPos, isBlind, discoveredSet, commitmentZones, routeSegments }) => {
   const width = grid[0].length;
   const height = grid.length;
 
@@ -83,7 +97,16 @@ const MinimapGrid = ({ grid, goalPos, playerPos, isBlind, discoveredSet, commitm
       width: '100%',
       height: '100%'
     }}>
-      <MinimapCanvas grid={grid} goalPos={goalPos} isBlind={isBlind} discoveredSet={discoveredSet} commitmentZones={commitmentZones} routeSegments={routeSegments} />
+      <MinimapCanvas
+        grid={grid}
+        goalPos={goalPos}
+        treasurePos={treasurePos}
+        isTreasureStolen={isTreasureStolen}
+        isBlind={isBlind}
+        discoveredSet={discoveredSet}
+        commitmentZones={commitmentZones}
+        routeSegments={routeSegments}
+      />
       
       {/* 
         This wrapper spans the entire content box of the grid (ignoring padding).
@@ -123,6 +146,8 @@ export default function Minimap({
   grid,
   playerPos,
   goalPos,
+  treasurePos = null,
+  isTreasureStolen = false,
   switchActive = false,
   gateOpen = false,
   isBlind = false,
@@ -144,7 +169,17 @@ export default function Minimap({
 
       <div className="smartmaze-minimap-wrapper">
         <div style={{ position: 'relative', width: '100%', height: '100%' }}>
-          <MinimapGrid grid={grid} goalPos={goalPos} playerPos={playerPos} isBlind={isBlind} discoveredSet={discoveredSet} commitmentZones={commitmentZones} routeSegments={routeSegments} />
+          <MinimapGrid
+            grid={grid}
+            goalPos={goalPos}
+            treasurePos={treasurePos}
+            isTreasureStolen={isTreasureStolen}
+            playerPos={playerPos}
+            isBlind={isBlind}
+            discoveredSet={discoveredSet}
+            commitmentZones={commitmentZones}
+            routeSegments={routeSegments}
+          />
         </div>
       </div>
     </div>

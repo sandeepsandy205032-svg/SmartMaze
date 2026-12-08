@@ -43,6 +43,10 @@ static std::string serializeEngineState(const GameEngine& engine) {
     for (const auto& hp : engine.getHiddenPaths()) {
         s += hp.isRevealed ? '1' : '0';
     }
+    s += ":" + std::to_string(engine.getChallengeState().currentPhase);
+    if (engine.getHunterEngine().hasTreasure()) {
+        s += engine.getHunterEngine().isTreasureStolen() ? "T1" : "T0";
+    }
     return s;
 }
 
@@ -75,7 +79,7 @@ bool PuzzleValidator::solveLevel(const LevelDefinition& level, std::vector<Direc
         }
 
         // Limit search depth / moves to avoid overflow
-        if (current.moves.size() > 300) continue;
+        if (current.moves.size() > 600) continue;
 
         for (Direction dir : directions) {
             QueueNode next = current;
